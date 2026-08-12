@@ -1,0 +1,2924 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+    <title>SAC Educacional — Simulador de Atendimento ao Cliente</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        /* ==========================================
+           RESET & BASE
+        ========================================== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Roboto, system-ui, -apple-system, sans-serif;
+        }
+        body {
+            background: #f0f4fb;
+            color: #1a2634;
+            min-height: 100vh;
+            display: flex;
+        }
+        a, button { cursor: pointer; transition: .2s; }
+        button { border: none; background: transparent; }
+        input, select, textarea {
+            font: inherit;
+            width: 100%;
+            padding: .7rem .9rem;
+            border: 1px solid #ccd7e6;
+            border-radius: 8px;
+            background: #fff;
+            transition: .2s;
+        }
+        input:focus, select:focus, textarea:focus {
+            outline: 2px solid #2a7de1;
+            border-color: transparent;
+        }
+        textarea { resize: vertical; min-height: 70px; }
+        label {
+            font-weight: 600;
+            font-size: .9rem;
+            display: block;
+            margin-bottom: .3rem;
+            color: #1a2634;
+        }
+        .required::after { content: " *"; color: #d32f2f; }
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: .5rem;
+            padding: .6rem 1.4rem;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: .95rem;
+            background: #eef2f7;
+            color: #1a2634;
+            border: 1px solid transparent;
+            transition: .2s;
+        }
+        .btn-primary { background: #1a5fb4; color: #fff; }
+        .btn-primary:hover { background: #0e4a8f; }
+        .btn-success { background: #1e7e34; color: #fff; }
+        .btn-success:hover { background: #14622a; }
+        .btn-danger { background: #b3363a; color: #fff; }
+        .btn-danger:hover { background: #942b2e; }
+        .btn-warning { background: #b47d1a; color: #fff; }
+        .btn-warning:hover { background: #946613; }
+        .btn-outline { background: transparent; border: 1px solid #ccd7e6; }
+        .btn-outline:hover { background: #eef2f7; }
+        .btn-sm { padding: .3rem .8rem; font-size: .8rem; }
+        .btn-block { width: 100%; justify-content: center; }
+        .badge {
+            display: inline-block;
+            padding: .2rem .7rem;
+            border-radius: 20px;
+            font-size: .75rem;
+            font-weight: 600;
+            background: #eef2f7;
+        }
+        .badge-blue { background: #d4e2fc; color: #1a5fb4; }
+        .badge-green { background: #d4edda; color: #1e7e34; }
+        .badge-yellow { background: #fff3cd; color: #856404; }
+        .badge-red { background: #f8d7da; color: #b3363a; }
+        .badge-gray { background: #e2e6ea; color: #495057; }
+        .badge-gold { background: #f7e9b0; color: #7a6200; }
+        .card {
+            background: #fff;
+            border-radius: 16px;
+            box-shadow: 0 4px 12px rgba(0,0,0,.05);
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            transition: .2s;
+        }
+        .card-header {
+            font-size: 1.1rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: .5rem;
+        }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+        .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+        .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
+        .mt-1 { margin-top: 1rem; }
+        .mt-2 { margin-top: 2rem; }
+        .mb-1 { margin-bottom: 1rem; }
+        .mb-2 { margin-bottom: 2rem; }
+        .flex { display: flex; align-items: center; gap: .8rem; flex-wrap: wrap; }
+        .flex-between { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .8rem; }
+        .text-center { text-align: center; }
+        .text-muted { color: #6c7a8a; font-size: .9rem; }
+        .text-small { font-size: .85rem; }
+        .hidden { display: none !important; }
+        .w-full { width: 100%; }
+        .gap-1 { gap: .5rem; }
+        .gap-2 { gap: 1rem; }
+
+        /* ==========================================
+           SIDEBAR
+        ========================================== */
+        #sidebar {
+            width: 260px;
+            background: #0b1a2e;
+            color: #fff;
+            min-height: 100vh;
+            padding: 1.5rem 0;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            overflow-y: auto;
+            flex-shrink: 0;
+            transition: .3s;
+            display: flex;
+            flex-direction: column;
+            z-index: 100;
+        }
+        #sidebar .logo {
+            padding: 0 1.5rem 1.5rem;
+            font-size: 1.4rem;
+            font-weight: 800;
+            letter-spacing: -.5px;
+            border-bottom: 1px solid rgba(255,255,255,.08);
+            margin-bottom: 1rem;
+        }
+        #sidebar .logo span { color: #6ea8fe; }
+        #sidebar nav a {
+            display: flex;
+            align-items: center;
+            gap: .8rem;
+            padding: .7rem 1.5rem;
+            color: #b0c4de;
+            text-decoration: none;
+            font-weight: 500;
+            border-left: 3px solid transparent;
+            transition: .2s;
+        }
+        #sidebar nav a:hover, #sidebar nav a.active {
+            background: rgba(255,255,255,.06);
+            color: #fff;
+            border-left-color: #6ea8fe;
+        }
+        #sidebar nav a .icon {
+            font-size: 1.2rem;
+            width: 1.8rem;
+            text-align: center;
+        }
+        .sidebar-footer {
+            margin-top: auto;
+            padding: 1rem 1.5rem;
+            font-size: .75rem;
+            color: #6c8aa8;
+            border-top: 1px solid rgba(255,255,255,.06);
+        }
+
+        /* ==========================================
+           MAIN
+        ========================================== */
+        #main {
+            flex: 1;
+            padding: 1.5rem 2rem;
+            overflow-x: hidden;
+            max-width: 100%;
+        }
+        .page-section { display: none; animation: fadeIn .3s; }
+        .page-section.active { display: block; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ==========================================
+           DASHBOARD
+        ========================================== */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        .stat-card {
+            background: #fff;
+            border-radius: 12px;
+            padding: 1rem 1.2rem;
+            box-shadow: 0 2px 6px rgba(0,0,0,.04);
+            border-left: 4px solid #1a5fb4;
+            text-align: center;
+        }
+        .stat-card .number { font-size: 2rem; font-weight: 700; color: #0b1a2e; }
+        .stat-card .label { font-size: .8rem; color: #6c7a8a; }
+        .progress-bar-wrap {
+            background: #eef2f7;
+            border-radius: 20px;
+            height: 12px;
+            overflow: hidden;
+            margin: .5rem 0;
+        }
+        .progress-bar-fill {
+            height: 100%;
+            background: #1a5fb4;
+            width: 0%;
+            border-radius: 20px;
+            transition: .5s;
+        }
+
+        /* ==========================================
+           TABELAS
+        ========================================== */
+        .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: .9rem;
+            min-width: 600px;
+        }
+        th {
+            background: #f0f4fa;
+            text-align: left;
+            padding: .7rem .8rem;
+            font-weight: 600;
+            color: #1a2634;
+        }
+        td { padding: .7rem .8rem; border-bottom: 1px solid #e9edf4; vertical-align: middle; }
+        tr:hover td { background: #f8faff; }
+
+        /* ==========================================
+           MODAL
+        ========================================== */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,.5);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 200;
+            padding: 1rem;
+        }
+        .modal-overlay.open { display: flex; }
+        .modal-box {
+            background: #fff;
+            border-radius: 20px;
+            max-width: 700px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            padding: 2rem;
+            box-shadow: 0 20px 40px rgba(0,0,0,.2);
+            animation: slideUp .25s;
+        }
+        @keyframes slideUp {
+            from { transform: translateY(30px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .modal-box .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            font-size: 1.3rem;
+            font-weight: 700;
+        }
+        .modal-box .close-btn {
+            font-size: 1.8rem;
+            line-height: 1;
+            background: none;
+            border: none;
+            color: #6c7a8a;
+            padding: 0 .3rem;
+        }
+        .modal-box .close-btn:hover { color: #1a2634; }
+
+        /* ==========================================
+           TIMELINE
+        ========================================== */
+        .timeline {
+            position: relative;
+            padding-left: 1.8rem;
+        }
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: .4rem;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: #ccd7e6;
+        }
+        .timeline-item {
+            position: relative;
+            margin-bottom: 1.2rem;
+            padding-left: .8rem;
+        }
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: -1.8rem;
+            top: .4rem;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #1a5fb4;
+            border: 2px solid #fff;
+            box-shadow: 0 0 0 2px #1a5fb4;
+        }
+        .timeline-item .time { font-size: .75rem; color: #6c7a8a; font-weight: 600; }
+        .timeline-item .desc { font-size: .95rem; }
+
+        /* ==========================================
+           RESPONSIVO
+        ========================================== */
+        @media (max-width: 768px) {
+            body { flex-direction: column; }
+            #sidebar {
+                width: 100%;
+                height: auto;
+                min-height: auto;
+                position: relative;
+                padding: .8rem 0;
+                flex-direction: row;
+                flex-wrap: wrap;
+                align-items: center;
+                justify-content: space-between;
+            }
+            #sidebar .logo {
+                padding: 0 1rem;
+                border-bottom: none;
+                margin-bottom: 0;
+                font-size: 1.1rem;
+            }
+            #sidebar nav {
+                display: flex;
+                flex-wrap: wrap;
+                padding: .5rem .5rem;
+                gap: .2rem;
+                width: 100%;
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+            }
+            #sidebar nav a {
+                padding: .4rem .8rem;
+                font-size: .8rem;
+                border-left: none;
+                border-bottom: 2px solid transparent;
+                white-space: nowrap;
+            }
+            #sidebar nav a .icon { font-size: 1rem; width: auto; }
+            #sidebar nav a.active { border-bottom-color: #6ea8fe; background: transparent; }
+            .sidebar-footer { display: none; }
+            #main { padding: 1rem; }
+            .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+            .stats-grid { grid-template-columns: repeat(2, 1fr); }
+            .modal-box { padding: 1.2rem; margin: .5rem; }
+        }
+        @media (max-width: 480px) {
+            .stats-grid { grid-template-columns: 1fr 1fr; }
+            .stat-card .number { font-size: 1.5rem; }
+            .btn { font-size: .85rem; padding: .5rem 1rem; }
+        }
+
+        /* ==========================================
+           MISC
+        ========================================== */
+        .alert {
+            padding: .8rem 1.2rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            font-size: .95rem;
+        }
+        .alert-info { background: #d4e2fc; color: #0b2a5e; }
+        .alert-success { background: #d4edda; color: #0e3d1a; }
+        .alert-warning { background: #fff3cd; color: #6b5200; }
+        .alert-danger { background: #f8d7da; color: #721c24; }
+        .tag {
+            display: inline-block;
+            padding: .1rem .6rem;
+            border-radius: 12px;
+            font-size: .7rem;
+            font-weight: 600;
+            background: #eef2f7;
+        }
+        .tag-primary { background: #d4e2fc; color: #1a5fb4; }
+        .tag-success { background: #d4edda; color: #1e7e34; }
+        .tag-warning { background: #fff3cd; color: #856404; }
+        .tag-danger { background: #f8d7da; color: #b3363a; }
+        .copy-btn {
+            background: #eef2f7;
+            border: none;
+            padding: .2rem .6rem;
+            border-radius: 4px;
+            font-size: .75rem;
+            cursor: pointer;
+        }
+        .copy-btn:hover { background: #ccd7e6; }
+        .no-data { color: #6c7a8a; text-align: center; padding: 2rem 0; font-style: italic; }
+        .conquista-icon { font-size: 2rem; margin-right: .5rem; }
+        .nivel-badge {
+            display: inline-block;
+            padding: .3rem 1rem;
+            border-radius: 30px;
+            font-weight: 700;
+            background: #f7e9b0;
+            color: #7a6200;
+        }
+        .xp-bar {
+            background: #eef2f7;
+            border-radius: 20px;
+            height: 10px;
+            overflow: hidden;
+            margin: .3rem 0;
+        }
+        .xp-bar-fill {
+            height: 100%;
+            background: #f7b731;
+            border-radius: 20px;
+            transition: .5s;
+        }
+        .star {
+            color: #f7b731;
+            font-size: 1.2rem;
+        }
+        .star-empty { color: #ccd7e6; }
+
+        /* ==========================================
+           ANIMAÇÕES GAMIFICADAS
+        ========================================== */
+        @keyframes confetti {
+            0% { transform: translateY(0) rotate(0); opacity: 1; }
+            100% { transform: translateY(-200px) rotate(720deg); opacity: 0; }
+        }
+        .confetti-anim {
+            animation: confetti 1.5s ease-out forwards;
+            font-size: 2rem;
+            display: inline-block;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ==========================================
+    SIDEBAR
+    ========================================== -->
+    <aside id="sidebar">
+        <div class="logo">SAC <span>Educacional</span></div>
+        <nav>
+            <a href="#" data-page="dashboard" class="active"><span class="icon">📊</span> Dashboard</a>
+            <a href="#" data-page="clientes"><span class="icon">👤</span> Clientes</a>
+            <a href="#" data-page="atendimentos"><span class="icon">💬</span> Atendimentos</a>
+            <a href="#" data-page="ocorrencias"><span class="icon">📋</span> Ocorrências</a>
+            <a href="#" data-page="protocolos"><span class="icon">🔖</span> Protocolos</a>
+            <a href="#" data-page="acompanhamento"><span class="icon">📌</span> Acompanhamento</a>
+            <a href="#" data-page="desafio"><span class="icon">🎯</span> Modo Desafio</a>
+            <a href="#" data-page="avaliacao"><span class="icon">📝</span> Avaliação</a>
+            <a href="#" data-page="relatorio"><span class="icon">📄</span> Relatório</a>
+            <a href="#" data-page="ajuda"><span class="icon">❓</span> Ajuda</a>
+            <a href="#" data-page="professor" style="border-top:1px solid rgba(255,255,255,.08);margin-top:.5rem;padding-top:.8rem;"><span class="icon">🔐</span> Modo Professor</a>
+        </nav>
+        <div class="sidebar-footer">Simulador Educacional v2.0</div>
+    </aside>
+
+    <!-- ==========================================
+    MAIN
+    ========================================== -->
+    <main id="main">
+
+        <!-- ==================== DASHBOARD ==================== -->
+        <section id="page-dashboard" class="page-section active">
+            <div class="flex-between mb-2">
+                <h1>📊 Dashboard</h1>
+                <span class="text-muted" id="dashboard-user">Aluno: —</span>
+            </div>
+
+            <!-- Painel gamificado -->
+            <div class="card">
+                <div class="flex-between">
+                    <div>
+                        <span class="nivel-badge" id="nivel-badge">Nível 1</span>
+                        <span class="text-muted" style="margin-left:.5rem;">XP: <strong id="xp-atual">0</strong></span>
+                    </div>
+                    <div>
+                        <span id="proximo-nivel">Próximo nível: 100 XP</span>
+                    </div>
+                </div>
+                <div class="xp-bar"><div class="xp-bar-fill" id="xp-bar-fill" style="width:0%;"></div></div>
+                <div class="flex gap-2 mt-1">
+                    <span>🏆 Conquistas: <strong id="total-conquistas">0</strong></span>
+                    <span>⭐ Estrelas: <strong id="total-estrelas">0</strong></span>
+                    <span>📌 Missões: <strong id="missoes-concluidas">0</strong></span>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="flex-between">
+                    <span><strong>Progresso da Atividade</strong></span>
+                    <span id="progress-text">0%</span>
+                </div>
+                <div class="progress-bar-wrap">
+                    <div class="progress-bar-fill" id="progress-fill" style="width:0%;"></div>
+                </div>
+            </div>
+
+            <div class="stats-grid" id="stats-grid">
+                <div class="stat-card"><div class="number" id="stat-clientes">0</div><div class="label">Clientes</div></div>
+                <div class="stat-card"><div class="number" id="stat-atendimentos">0</div><div class="label">Atendimentos</div></div>
+                <div class="stat-card"><div class="number" id="stat-ocorrencias-abertas">0</div><div class="label">Ocorrências abertas</div></div>
+                <div class="stat-card"><div class="number" id="stat-ocorrencias-encaminhadas">0</div><div class="label">Encaminhadas</div></div>
+                <div class="stat-card"><div class="number" id="stat-ocorrencias-analise">0</div><div class="label">Em análise</div></div>
+                <div class="stat-card"><div class="number" id="stat-ocorrencias-resolvidas">0</div><div class="label">Resolvidas</div></div>
+                <div class="stat-card"><div class="number" id="stat-ocorrencias-encerradas">0</div><div class="label">Encerradas</div></div>
+                <div class="stat-card"><div class="number" id="stat-protocolos">0</div><div class="label">Protocolos</div></div>
+                <div class="stat-card"><div class="number" id="stat-interacoes">0</div><div class="label">Interações</div></div>
+                <div class="stat-card"><div class="number" id="stat-pontuacao">0</div><div class="label">Pontuação</div></div>
+            </div>
+
+            <!-- Competências -->
+            <div class="card">
+                <div class="card-header">🧠 Competências</div>
+                <div id="competencias-dashboard" class="grid-2"></div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">📈 Últimas Ações</div>
+                <div id="dashboard-timeline" class="timeline">
+                    <div class="no-data">Nenhuma ação registrada ainda.</div>
+                </div>
+            </div>
+
+            <div class="alert alert-info">
+                <strong>💡 A tecnologia apoia o atendimento, mas não substitui os procedimentos da empresa.</strong>
+                <br>Utilize o sistema para registrar, organizar, consultar, encaminhar, acompanhar, documentar e gerar histórico.
+            </div>
+        </section>
+
+        <!-- ==================== CLIENTES ==================== -->
+        <section id="page-clientes" class="page-section">
+            <div class="flex-between mb-2">
+                <h1>👤 Clientes</h1>
+                <button class="btn btn-primary" onclick="abrirModalCliente()">+ Novo Cliente</button>
+            </div>
+            <div class="alert alert-warning">
+                <strong>⚠️ Utilize somente dados fictícios.</strong> Este sistema é um simulador educacional.
+            </div>
+            <div class="card">
+                <div class="flex gap-2 mb-1">
+                    <input type="text" id="search-cliente" placeholder="Pesquisar cliente..." oninput="renderClientes()" style="max-width:300px;">
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th>Nome</th><th>Telefone</th><th>E-mail</th><th>Perfil</th><th>Ações</th></tr></thead>
+                        <tbody id="clientes-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== ATENDIMENTOS ==================== -->
+        <section id="page-atendimentos" class="page-section">
+            <div class="flex-between mb-2">
+                <h1>💬 Atendimentos</h1>
+                <button class="btn btn-primary" onclick="abrirModalAtendimento()">+ Novo Atendimento</button>
+            </div>
+            <div class="card">
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th>Cliente</th><th>Canal</th><th>Necessidade</th><th>Data/Hora</th><th>Ações</th></tr></thead>
+                        <tbody id="atendimentos-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== OCORRÊNCIAS ==================== -->
+        <section id="page-ocorrencias" class="page-section">
+            <div class="flex-between mb-2">
+                <h1>📋 Ocorrências</h1>
+                <button class="btn btn-primary" onclick="abrirModalOcorrencia()">+ Nova Ocorrência</button>
+            </div>
+            <div class="card">
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th>Protocolo</th><th>Cliente</th><th>Tipo</th><th>Prioridade</th><th>Status</th><th>Ações</th></tr></thead>
+                        <tbody id="ocorrencias-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== PROTOCOLOS ==================== -->
+        <section id="page-protocolos" class="page-section">
+            <h1 class="mb-2">🔖 Protocolos</h1>
+            <div class="card">
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th>Protocolo</th><th>Cliente</th><th>Data</th><th>Status</th><th>Detalhes</th></tr></thead>
+                        <tbody id="protocolos-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== ACOMPANHAMENTO ==================== -->
+        <section id="page-acompanhamento" class="page-section">
+            <h1 class="mb-2">📌 Acompanhamento</h1>
+            <div class="card">
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th>Protocolo</th><th>Cliente</th><th>Tipo</th><th>Prioridade</th><th>Setor</th><th>Status</th><th>Abertura</th><th>Prazo</th><th>Indicador</th></tr></thead>
+                        <tbody id="acompanhamento-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== MODO DESAFIO ==================== -->
+        <section id="page-desafio" class="page-section">
+            <h1 class="mb-2">🎯 Modo Desafio</h1>
+            <div class="card">
+                <div class="flex gap-2 mb-1">
+                    <button class="btn btn-primary" onclick="sortearDesafio()">🎲 Sortear Desafio</button>
+                    <button class="btn btn-outline" onclick="reiniciarDesafio()">🔄 Reiniciar</button>
+                    <span class="text-muted" id="desafio-dificuldade">Dificuldade: —</span>
+                </div>
+                <div id="desafio-container">
+                    <div class="no-data">Clique em "Sortear Desafio" para começar.</div>
+                </div>
+            </div>
+            <div class="card" id="desafio-decisao" style="display:none;">
+                <h3>📝 Sua Decisão</h3>
+                <form id="form-decisao" onsubmit="registrarDecisaoDesafio(event)">
+                    <div class="grid-2">
+                        <div>
+                            <label class="required">Tipo</label>
+                            <select id="desafio-tipo" required>
+                                <option value="">Selecione</option>
+                                <option>Dúvida</option><option>Solicitação</option><option>Reclamação</option>
+                                <option>Sugestão</option><option>Elogio</option><option>Ocorrência</option><option>Outro</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="required">Categoria</label>
+                            <select id="desafio-categoria" required>
+                                <option value="">Selecione</option>
+                                <option>Produto</option><option>Preço</option><option>Promoção</option>
+                                <option>Atendimento</option><option>Estoque</option><option>Pagamento</option>
+                                <option>Troca</option><option>Entrega</option><option>Acessibilidade</option><option>Outros</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="grid-2">
+                        <div>
+                            <label class="required">Prioridade</label>
+                            <select id="desafio-prioridade" required>
+                                <option value="">Selecione</option>
+                                <option>Baixa</option><option>Normal</option><option>Alta</option><option>Urgente</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="required">Setor Responsável</label>
+                            <select id="desafio-setor" required>
+                                <option value="">Selecione</option>
+                                <option>Atendimento</option><option>Estoque</option><option>Financeiro</option>
+                                <option>Marketing</option><option>Logística</option><option>Gerência</option>
+                                <option>SAC</option><option>TI</option><option>Qualidade</option><option>Outro</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="required">Justificativa</label>
+                        <textarea id="desafio-justificativa" required placeholder="Explique por que você escolheu esse setor..."></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-success">✅ Registrar Decisão</button>
+                </form>
+                <div id="desafio-feedback" class="mt-1"></div>
+            </div>
+        </section>
+
+        <!-- ==================== AVALIAÇÃO ==================== -->
+        <section id="page-avaliacao" class="page-section">
+            <h1 class="mb-2">📝 Avaliação</h1>
+            <div class="card">
+                <div class="grid-2">
+                    <div><strong>Pontuação Total:</strong> <span id="avaliacao-total">0</span> / 100</div>
+                    <div><strong>Status:</strong> <span id="avaliacao-status">—</span></div>
+                </div>
+                <hr class="mb-1 mt-1">
+                <div id="avaliacao-detalhes"></div>
+            </div>
+            <div class="card">
+                <div class="card-header">🏅 Competências</div>
+                <div id="competencias-avaliacao" class="grid-2"></div>
+            </div>
+        </section>
+
+        <!-- ==================== RELATÓRIO ==================== -->
+        <section id="page-relatorio" class="page-section">
+            <h1 class="mb-2">📄 Relatório</h1>
+            <div class="card">
+                <button class="btn btn-primary" onclick="gerarPDF()">📄 Gerar Relatório PDF</button>
+                <button class="btn btn-outline" onclick="exportarJSON()" style="margin-left:.5rem;">📤 Exportar JSON</button>
+                <button class="btn btn-outline" onclick="document.getElementById('import-json-input').click();" style="margin-left:.5rem;">📥 Importar JSON</button>
+                <input type="file" id="import-json-input" accept=".json" style="display:none" onchange="importarJSON(event)">
+                <hr class="mt-1 mb-1">
+                <div class="alert alert-info">O relatório PDF contém todas as evidências, histórico, ocorrências e decisões, incluindo gamificação.</div>
+            </div>
+        </section>
+
+        <!-- ==================== AJUDA ==================== -->
+        <section id="page-ajuda" class="page-section">
+            <h1 class="mb-2">❓ Ajuda</h1>
+            <div class="card">
+                <h3>📘 Sobre o SAC Educacional</h3>
+                <p>Este simulador foi desenvolvido para a Unidade Curricular 7 — Orientar clientes em relação às mercadorias, produtos e serviços.</p>
+                <p>O objetivo é praticar o fluxo completo de atendimento ao cliente em um ambiente de supermercado, utilizando tecnologia como apoio, mas sempre respeitando os procedimentos da empresa.</p>
+                <hr class="mt-1 mb-1">
+                <h4>🔄 Fluxo Completo</h4>
+                <p>Cliente → Atendimento → Identificação da Necessidade → Consulta Histórico → Registro → Classificação → Prioridade → Protocolo → Encaminhamento → Análise → Solução → Acompanhamento → Retorno → Feedback → Encerramento.</p>
+                <hr class="mt-1 mb-1">
+                <h4>💾 Dados</h4>
+                <p>Todos os dados são armazenados localmente no seu navegador (localStorage). Nenhuma informação é enviada para servidores externos.</p>
+                <p>Utilize apenas dados fictícios.</p>
+                <hr class="mt-1 mb-1">
+                <h4>🎮 Gamificação</h4>
+                <p>Ganhe XP, suba de nível, desbloqueie conquistas e complete missões. Cada ação bem-sucedida contribui para sua evolução profissional.</p>
+            </div>
+        </section>
+
+        <!-- ==================== MODO PROFESSOR ==================== -->
+        <section id="page-professor" class="page-section">
+            <h1 class="mb-2">🔐 Modo Professor</h1>
+            <div class="card">
+                <form id="form-professor" onsubmit="loginProfessor(event)">
+                    <div style="max-width:300px;">
+                        <label>Senha do Professor</label>
+                        <input type="password" id="senha-professor" placeholder="Digite a senha" required>
+                        <button type="submit" class="btn btn-primary mt-1">Acessar</button>
+                    </div>
+                </form>
+                <div id="professor-conteudo" style="display:none;" class="mt-2">
+                    <div class="grid-2">
+                        <button class="btn btn-warning" onclick="visualizarLogs()">📜 Ver Logs</button>
+                        <button class="btn btn-warning" onclick="visualizarAlunos()">👥 Ver Alunos</button>
+                        <button class="btn btn-danger" onclick="limparDados()">🗑️ Limpar Dados</button>
+                        <button class="btn btn-outline" onclick="gerarRelatorioProfessor()">📄 Gerar Relatório</button>
+                    </div>
+                    <div id="professor-output" class="mt-2"></div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ==========================================
+    MODAIS
+    ========================================== -->
+
+    <!-- MODAL CLIENTE -->
+    <div class="modal-overlay" id="modal-cliente">
+        <div class="modal-box">
+            <div class="modal-header">
+                <span id="modal-cliente-title">Novo Cliente</span>
+                <button class="close-btn" onclick="fecharModal('modal-cliente')">&times;</button>
+            </div>
+            <form id="form-cliente" onsubmit="salvarCliente(event)">
+                <input type="hidden" id="cliente-id">
+                <div class="grid-2">
+                    <div><label class="required">Nome</label><input type="text" id="cliente-nome" required></div>
+                    <div><label>Telefone</label><input type="text" id="cliente-telefone"></div>
+                </div>
+                <div><label>E-mail</label><input type="email" id="cliente-email"></div>
+                <div><label>Perfil</label>
+                    <select id="cliente-perfil">
+                        <option value="">Selecione</option>
+                        <option>Cliente frequente</option><option>Cliente ocasional</option>
+                        <option>Cliente VIP</option><option>Fornecedor</option><option>Outro</option>
+                    </select>
+                </div>
+                <div><label>Observações</label><textarea id="cliente-obs"></textarea></div>
+                <div class="flex gap-2 mt-1">
+                    <button type="submit" class="btn btn-primary">Salvar</button>
+                    <button type="button" class="btn btn-outline" onclick="fecharModal('modal-cliente')">Cancelar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL ATENDIMENTO -->
+    <div class="modal-overlay" id="modal-atendimento">
+        <div class="modal-box">
+            <div class="modal-header">
+                <span>Novo Atendimento</span>
+                <button class="close-btn" onclick="fecharModal('modal-atendimento')">&times;</button>
+            </div>
+            <form id="form-atendimento" onsubmit="salvarAtendimento(event)">
+                <div><label class="required">Cliente</label>
+                    <select id="atendimento-cliente" required><option value="">Selecione</option></select>
+                </div>
+                <div><label class="required">Canal</label>
+                    <select id="atendimento-canal" required>
+                        <option value="">Selecione</option>
+                        <option>Presencial</option><option>Telefone</option>
+                        <option>WhatsApp</option><option>E-mail</option><option>Chat</option>
+                    </select>
+                </div>
+                <div><label class="required">Necessidade relatada</label><textarea id="atendimento-necessidade" required></textarea></div>
+                <div><label>Perguntas realizadas</label><textarea id="atendimento-perguntas"></textarea></div>
+                <div><label>Informações identificadas</label><textarea id="atendimento-informacoes"></textarea></div>
+                <div><label>Solução inicial</label><textarea id="atendimento-solucao"></textarea></div>
+                <div><label>Necessita encaminhamento?</label>
+                    <select id="atendimento-encaminhar">
+                        <option value="não">Não</option>
+                        <option value="sim">Sim</option>
+                    </select>
+                </div>
+                <div class="flex gap-2 mt-1">
+                    <button type="submit" class="btn btn-primary">Registrar</button>
+                    <button type="button" class="btn btn-outline" onclick="fecharModal('modal-atendimento')">Cancelar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL OCORRÊNCIA -->
+    <div class="modal-overlay" id="modal-ocorrencia">
+        <div class="modal-box" style="max-width:800px;">
+            <div class="modal-header">
+                <span id="modal-ocorrencia-title">Nova Ocorrência</span>
+                <button class="close-btn" onclick="fecharModal('modal-ocorrencia')">&times;</button>
+            </div>
+            <form id="form-ocorrencia" onsubmit="salvarOcorrencia(event)">
+                <input type="hidden" id="ocorrencia-id">
+                <input type="hidden" id="ocorrencia-protocolo">
+                <div class="grid-2">
+                    <div><label class="required">Cliente</label>
+                        <select id="ocorrencia-cliente" required><option value="">Selecione</option></select>
+                    </div>
+                    <div><label class="required">Tipo</label>
+                        <select id="ocorrencia-tipo" required>
+                            <option value="">Selecione</option>
+                            <option>Dúvida</option><option>Solicitação</option><option>Reclamação</option>
+                            <option>Sugestão</option><option>Elogio</option><option>Ocorrência</option><option>Outro</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid-2">
+                    <div><label class="required">Categoria</label>
+                        <select id="ocorrencia-categoria" required>
+                            <option value="">Selecione</option>
+                            <option>Produto</option><option>Preço</option><option>Promoção</option>
+                            <option>Atendimento</option><option>Estoque</option><option>Pagamento</option>
+                            <option>Troca</option><option>Entrega</option><option>Acessibilidade</option><option>Outros</option>
+                        </select>
+                    </div>
+                    <div><label class="required">Prioridade</label>
+                        <select id="ocorrencia-prioridade" required>
+                            <option value="">Selecione</option>
+                            <option>Baixa</option><option>Normal</option><option>Alta</option><option>Urgente</option>
+                        </select>
+                    </div>
+                </div>
+                <div><label>Produto</label><input type="text" id="ocorrencia-produto"></div>
+                <div><label class="required">Descrição</label><textarea id="ocorrencia-descricao" required></textarea></div>
+                <div class="grid-2">
+                    <div><label class="required">Setor Responsável</label>
+                        <select id="ocorrencia-setor" required>
+                            <option value="">Selecione</option>
+                            <option>Atendimento</option><option>Estoque</option><option>Financeiro</option>
+                            <option>Marketing</option><option>Logística</option><option>Gerência</option>
+                            <option>SAC</option><option>TI</option><option>Qualidade</option><option>Outro</option>
+                        </select>
+                    </div>
+                    <div><label class="required">Justificativa</label><textarea id="ocorrencia-justificativa" required></textarea></div>
+                </div>
+                <div><label>Providência inicial</label><textarea id="ocorrencia-providencia"></textarea></div>
+                <div class="flex gap-2 mt-1">
+                    <button type="submit" class="btn btn-primary">Registrar</button>
+                    <button type="button" class="btn btn-outline" onclick="fecharModal('modal-ocorrencia')">Cancelar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL DETALHES OCORRÊNCIA -->
+    <div class="modal-overlay" id="modal-detalhes-ocorrencia">
+        <div class="modal-box" style="max-width:800px;">
+            <div class="modal-header">
+                <span>Detalhes da Ocorrência</span>
+                <button class="close-btn" onclick="fecharModal('modal-detalhes-ocorrencia')">&times;</button>
+            </div>
+            <div id="detalhes-ocorrencia-conteudo"></div>
+            <div class="mt-2">
+                <h4>📌 Ações</h4>
+                <div class="flex gap-2">
+                    <button class="btn btn-warning btn-sm" onclick="acaoOcorrencia('analisar')">🔍 Analisar</button>
+                    <button class="btn btn-warning btn-sm" onclick="acaoOcorrencia('solucionar')">✅ Solucionar</button>
+                    <button class="btn btn-primary btn-sm" onclick="acaoOcorrencia('retornar')">📞 Retornar</button>
+                    <button class="btn btn-success btn-sm" onclick="acaoOcorrencia('encerrar')">🔚 Encerrar</button>
+                </div>
+                <div id="acao-ocorrencia-area" class="mt-1"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL FEEDBACK -->
+    <div class="modal-overlay" id="modal-feedback">
+        <div class="modal-box">
+            <div class="modal-header">
+                <span>Feedback do Cliente</span>
+                <button class="close-btn" onclick="fecharModal('modal-feedback')">&times;</button>
+            </div>
+            <form id="form-feedback" onsubmit="salvarFeedback(event)">
+                <input type="hidden" id="feedback-ocorrencia-id">
+                <div><label class="required">Nota (1 a 5)</label>
+                    <select id="feedback-nota" required>
+                        <option value="">Selecione</option>
+                        <option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>
+                    </select>
+                </div>
+                <div><label>Comentário</label><textarea id="feedback-comentario"></textarea></div>
+                <div><label class="required">Problema solucionado?</label>
+                    <select id="feedback-solucionado" required>
+                        <option value="">Selecione</option>
+                        <option>Sim</option><option>Parcialmente</option><option>Não</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary mt-1">Registrar Feedback</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==========================================
+    JAVASCRIPT
+    ========================================== -->
+    <script>
+    /* ================================================================
+       CONFIGURAÇÕES
+    ================================================================ */
+
+    // Senha do professor (pode ser alterada)
+    const SENHA_PROFESSOR = 'professor123';
+
+    // Definição dos níveis
+    const NIVEIS = [
+        { nivel: 1, titulo: 'Atendente Iniciante', xpMin: 0 },
+        { nivel: 2, titulo: 'Atendente Júnior', xpMin: 100 },
+        { nivel: 3, titulo: 'Atendente Assistente', xpMin: 250 },
+        { nivel: 4, titulo: 'Operador SAC', xpMin: 500 },
+        { nivel: 5, titulo: 'Analista SAC', xpMin: 800 },
+        { nivel: 6, titulo: 'Especialista SAC', xpMin: 1200 },
+        { nivel: 7, titulo: 'Supervisor SAC', xpMin: 1800 }
+    ];
+
+    // Definição das conquistas
+    const CONQUISTAS = [
+        { id: 'primeiro_atendimento', nome: 'Primeiro Atendimento', icone: '👋', criterio: 'atendimentos >= 1' },
+        { id: 'primeira_ocorrencia', nome: 'Primeira Ocorrência', icone: '📋', criterio: 'ocorrencias >= 1' },
+        { id: 'primeira_solucao', nome: 'Primeira Solução', icone: '✅', criterio: 'solucoes >= 1' },
+        { id: 'primeiro_encerramento', nome: 'Primeiro Encerramento', icone: '🔚', criterio: 'encerramentos >= 1' },
+        { id: 'especialista_reclamacoes', nome: 'Especialista em Reclamações', icone: '📢', criterio: 'reclamacoes >= 5' },
+        { id: 'mestre_protocolos', nome: 'Mestre dos Protocolos', icone: '🔖', criterio: 'protocolos >= 10' },
+        { id: 'cliente_encantado', nome: 'Cliente Encantado', icone: '⭐', criterio: 'feedback_5 >= 3' },
+        { id: 'analista_qualidade', nome: 'Analista de Qualidade', icone: '📊', criterio: 'solucoes_corretas >= 5' },
+        { id: 'especialista_prioridades', nome: 'Especialista em Prioridades', icone: '🎯', criterio: 'prioridades_corretas >= 5' }
+    ];
+
+    // Missões
+    const MISSOES = [
+        { id: 'missao_diaria_1', nome: 'Atendimento do Dia', descricao: 'Registrar 1 atendimento', tipo: 'diaria',
+            alvo: 1, progresso: 0, recompensa: 20 },
+        { id: 'missao_diaria_2', nome: 'Ocorrência do Dia', descricao: 'Criar 1 ocorrência', tipo: 'diaria', alvo: 1,
+            progresso: 0, recompensa: 30 },
+        { id: 'missao_semanal_1', nome: 'Resolvedor de Casos', descricao: 'Resolver 5 ocorrências', tipo: 'semanal',
+            alvo: 5, progresso: 0, recompensa: 100 },
+        { id: 'missao_avancada_1', nome: 'Perfeição', descricao: 'Acertar 3 desafios difíceis sem erros', tipo: 'avancada',
+            alvo: 3, progresso: 0, recompensa: 150 }
+    ];
+
+    /* ================================================================
+       ESTADO GLOBAL
+    ================================================================ */
+
+    let APP = {
+        aluno: { nome: '', turma: '', professor: '', supermercado: '', data: '' },
+        clientes: [],
+        atendimentos: [],
+        ocorrencias: [],
+        protocolos: [],
+        interacoes: [],
+        logs: [],
+        avaliacao: { total: 0, detalhes: {} },
+        desafioAtual: null,
+        desafioDecisao: null,
+        desafioFeedback: null,
+        ocorrenciaEmEdicao: null,
+        professorLogado: false,
+        contadorProtocolo: 0,
+        // Gamificação
+        xp: 0,
+        nivel: 1,
+        conquistas: [],
+        missoes: JSON.parse(JSON.stringify(MISSOES)),
+        estrelas: 0,
+        casosResolvidos: 0,
+        taxaAcerto: 0,
+        tempoMedio: 0,
+        competencias: {
+            atendimento: 0,
+            escuta_ativa: 0,
+            registro: 0,
+            classificacao: 0,
+            priorizacao: 0,
+            encaminhamento: 0,
+            analise: 0,
+            solucao: 0,
+            comunicacao: 0,
+            encerramento: 0
+        },
+        // Estatísticas para conquistas
+        stats: {
+            atendimentos: 0,
+            ocorrencias: 0,
+            solucoes: 0,
+            encerramentos: 0,
+            reclamacoes: 0,
+            protocolos: 0,
+            feedback_5: 0,
+            solucoes_corretas: 0,
+            prioridades_corretas: 0
+        }
+    };
+
+    /* ================================================================
+       BANCO DE DESAFIOS (60 CASOS)
+    ================================================================ */
+
+    const DESAFIOS = [
+        // --- BÁSICOS (20) ---
+        { id: 1, titulo: 'Divergência de preço', contexto: 'Cliente encontrou produto por R$ 19,90 e foi cobrado R$ 24,90.',
+            info: 'Anúncio na entrada. Cliente no caixa.', dificuldade: 'básico',
+        config: { tipo: 'Reclamação', categoria: 'Preço', prioridade: 'Alta', setor: 'Financeiro' } },
+        { id: 2, titulo: 'Produto com defeito', contexto: 'Cliente retorna informando defeito no produto.',
+            info: 'Comprado há 3 dias. Nota fiscal em mãos.', dificuldade: 'básico',
+        config: { tipo: 'Reclamação', categoria: 'Produto', prioridade: 'Normal', setor: 'Qualidade' } },
+        { id: 3, titulo: 'Produto em falta', contexto: 'Cliente procura produto anunciado, não encontra.',
+            info: 'Anúncio em folheto promocional.', dificuldade: 'básico',
+        config: { tipo: 'Solicitação', categoria: 'Estoque', prioridade: 'Normal', setor: 'Estoque' } },
+        { id: 4, titulo: 'Reclamação de atendimento', contexto: 'Cliente relata tratamento inadequado de funcionário.',
+            info: 'Setor de frios. Cliente constrangido.', dificuldade: 'básico',
+        config: { tipo: 'Reclamação', categoria: 'Atendimento', prioridade: 'Alta', setor: 'Gerência' } },
+        { id: 5, titulo: 'Informação divergente', contexto: 'Funcionários deram informações diferentes sobre promoção.',
+            info: 'Cliente confuso.', dificuldade: 'básico',
+        config: { tipo: 'Dúvida', categoria: 'Promoção', prioridade: 'Normal', setor: 'Marketing' } },
+        { id: 6, titulo: 'Sugestão de entrega', contexto: 'Cliente sugere serviço de entrega para produtos pesados.',
+            info: 'Cliente idoso.', dificuldade: 'básico',
+        config: { tipo: 'Sugestão', categoria: 'Entrega', prioridade: 'Baixa', setor: 'Logística' } },
+        { id: 7, titulo: 'Produto vencido', contexto: 'Cliente encontra produto com validade vencida.',
+            info: 'Laticínio. Vencido há 2 dias.', dificuldade: 'básico',
+        config: { tipo: 'Reclamação', categoria: 'Produto', prioridade: 'Alta', setor: 'Qualidade' } },
+        { id: 8, titulo: 'Cobrança indevida', contexto: 'Cliente afirma que foi cobrado duas vezes no cartão.',
+            info: 'Comprovante duplicado.', dificuldade: 'básico',
+        config: { tipo: 'Reclamação', categoria: 'Pagamento', prioridade: 'Urgente', setor: 'Financeiro' } },
+        { id: 9, titulo: 'Atendimento prioritário', contexto: 'Cliente gestante solicita atendimento prioritário.',
+            info: 'Fila grande.', dificuldade: 'básico',
+        config: { tipo: 'Solicitação', categoria: 'Atendimento', prioridade: 'Alta', setor: 'Atendimento' } },
+        { id: 10, titulo: 'Cliente insatisfeito', contexto: 'Cliente retorna porque solução anterior não resolveu.',
+            info: 'Problema com troca. Cliente já veio duas vezes.', dificuldade: 'básico',
+        config: { tipo: 'Reclamação', categoria: 'Troca', prioridade: 'Alta', setor: 'Gerência' } },
+        { id: 11, titulo: 'Cartão recusado', contexto: 'Cartão do cliente é recusado no caixa.',
+            info: 'Cliente afirma ter saldo.', dificuldade: 'básico',
+        config: { tipo: 'Dúvida', categoria: 'Pagamento', prioridade: 'Normal', setor: 'Financeiro' } },
+        { id: 12, titulo: 'Troca de produto', contexto: 'Cliente quer trocar produto por outro tamanho.',
+            info: 'Produto com etiqueta original.', dificuldade: 'básico',
+        config: { tipo: 'Solicitação', categoria: 'Troca', prioridade: 'Normal', setor: 'Atendimento' } },
+        { id: 13, titulo: 'Devolução de dinheiro', contexto: 'Cliente quer devolver produto e receber em dinheiro.',
+            info: 'Compra feita há 2 dias.', dificuldade: 'básico',
+        config: { tipo: 'Solicitação', categoria: 'Troca', prioridade: 'Normal', setor: 'Financeiro' } },
+        { id: 14, titulo: 'Produto avariado na entrega', contexto: 'Cliente recebeu produto avariado.',
+            info: 'Entrega domiciliar.', dificuldade: 'básico',
+        config: { tipo: 'Reclamação', categoria: 'Entrega', prioridade: 'Alta', setor: 'Logística' } },
+        { id: 15, titulo: 'Promoção não aplicada', contexto: 'Cliente não recebeu desconto da promoção.',
+            info: 'Promoção válida no cartão fidelidade.', dificuldade: 'básico',
+        config: { tipo: 'Reclamação', categoria: 'Promoção', prioridade: 'Normal', setor: 'Marketing' } },
+        { id: 16, titulo: 'Elogio a funcionário', contexto: 'Cliente quer elogiar atendimento de um funcionário.',
+            info: 'Funcionário João.', dificuldade: 'básico',
+        config: { tipo: 'Elogio', categoria: 'Atendimento', prioridade: 'Baixa', setor: 'Gerência' } },
+        { id: 17, titulo: 'Dúvida sobre horário', contexto: 'Cliente pergunta sobre horário de funcionamento.',
+            info: 'Feriado prolongado.', dificuldade: 'básico',
+        config: { tipo: 'Dúvida', categoria: 'Atendimento', prioridade: 'Baixa', setor: 'Atendimento' } },
+        { id: 18, titulo: 'Problema no site', contexto: 'Cliente não consegue acessar o site de compras.',
+            info: 'Erro 404.', dificuldade: 'básico',
+        config: { tipo: 'Reclamação', categoria: 'Outros', prioridade: 'Normal', setor: 'TI' } },
+        { id: 19, titulo: 'Falta de sacola', contexto: 'Cliente reclama que não há sacolas disponíveis.',
+            info: 'Sacolas ecológicas esgotadas.', dificuldade: 'básico',
+        config: { tipo: 'Reclamação', categoria: 'Estoque', prioridade: 'Normal', setor: 'Estoque' } },
+        { id: 20, titulo: 'Atendimento lento', contexto: 'Cliente reclama da demora no atendimento.',
+            info: 'Fila com 10 pessoas.', dificuldade: 'básico',
+        config: { tipo: 'Reclamação', categoria: 'Atendimento', prioridade: 'Normal', setor: 'Gerência' } },
+
+        // --- INTERMEDIÁRIOS (20) ---
+        { id: 21, titulo: 'Produto com defeito grave', contexto: 'Cliente comprou eletrodoméstico que não funciona.',
+            info: 'Produto de alto valor.', dificuldade: 'intermediário',
+        config: { tipo: 'Reclamação', categoria: 'Produto', prioridade: 'Alta', setor: 'Qualidade' } },
+        { id: 22, titulo: 'Cobrança em duplicidade', contexto: 'Cliente viu duas cobranças no extrato.',
+            info: 'Compra parcelada.', dificuldade: 'intermediário',
+        config: { tipo: 'Reclamação', categoria: 'Pagamento', prioridade: 'Alta', setor: 'Financeiro' } },
+        { id: 23, titulo: 'Falta de estoque crítico', contexto: 'Produto essencial em falta há vários dias.',
+            info: 'Cliente reclama recorrentemente.', dificuldade: 'intermediário',
+        config: { tipo: 'Reclamação', categoria: 'Estoque', prioridade: 'Alta', setor: 'Estoque' } },
+        { id: 24, titulo: 'Conflito com funcionário', contexto: 'Cliente e funcionário tiveram desentendimento.',
+            info: 'Cliente se sentiu ofendido.', dificuldade: 'intermediário',
+        config: { tipo: 'Reclamação', categoria: 'Atendimento', prioridade: 'Alta', setor: 'Gerência' } },
+        { id: 25, titulo: 'Informação incorreta no site', contexto: 'Cliente viu preço no site, mas na loja é outro.',
+            info: 'Site com promoção desatualizada.', dificuldade: 'intermediário',
+        config: { tipo: 'Reclamação', categoria: 'Preço', prioridade: 'Alta', setor: 'Marketing' } },
+        { id: 26, titulo: 'Problema com programa de fidelidade', contexto: 'Cliente não acumulou pontos.',
+            info: 'Cliente afirma ter feito compra qualificada.', dificuldade: 'intermediário',
+        config: { tipo: 'Reclamação', categoria: 'Outros', prioridade: 'Normal', setor: 'Marketing' } },
+        { id: 27, titulo: 'Entrega atrasada', contexto: 'Cliente aguarda entrega há mais de 5 dias.',
+            info: 'Prazo era 2 dias.', dificuldade: 'intermediário',
+        config: { tipo: 'Reclamação', categoria: 'Entrega', prioridade: 'Alta', setor: 'Logística' } },
+        { id: 28, titulo: 'Produto de qualidade inferior', contexto: 'Cliente reclama da qualidade do produto.',
+            info: 'Produto da marca própria.', dificuldade: 'intermediário',
+        config: { tipo: 'Reclamação', categoria: 'Produto', prioridade: 'Normal', setor: 'Qualidade' } },
+        { id: 29, titulo: 'Dificuldade de acessibilidade', contexto: 'Cliente cadeirante reclama de obstáculos.',
+            info: 'Corredor estreito.', dificuldade: 'intermediário',
+        config: { tipo: 'Sugestão', categoria: 'Acessibilidade', prioridade: 'Alta', setor: 'Gerência' } },
+        { id: 30, titulo: 'Reclamação sobre higiene', contexto: 'Cliente vê falta de higiene no setor de frios.',
+            info: 'Manipulador sem luva.', dificuldade: 'intermediário',
+        config: { tipo: 'Reclamação', categoria: 'Atendimento', prioridade: 'Urgente', setor: 'Qualidade' } },
+        { id: 31, titulo: 'Cliente reincidente', contexto: 'Cliente já abriu 3 ocorrências no mês.',
+            info: 'Sempre o mesmo problema.', dificuldade: 'intermediário',
+        config: { tipo: 'Reclamação', categoria: 'Outros', prioridade: 'Alta', setor: 'Gerência' } },
+        { id: 32, titulo: 'Produto importado sem informações', contexto: 'Cliente não encontra informações em português.',
+            info: 'Produto asiático.', dificuldade: 'intermediário',
+        config: { tipo: 'Dúvida', categoria: 'Produto', prioridade: 'Normal', setor: 'Qualidade' } },
+        { id: 33, titulo: 'Falta de comunicação entre setores', contexto: 'Cliente recebe informações conflitantes.',
+            info: 'Estoque e vendas não alinhados.', dificuldade: 'intermediário',
+        config: { tipo: 'Reclamação', categoria: 'Atendimento', prioridade: 'Normal', setor: 'Gerência' } },
+        { id: 34, titulo: 'Sugestão de novo produto', contexto: 'Cliente sugere inclusão de produto orgânico.',
+            info: 'Demanda crescente.', dificuldade: 'intermediário',
+        config: { tipo: 'Sugestão', categoria: 'Produto', prioridade: 'Baixa', setor: 'Marketing' } },
+        { id: 35, titulo: 'Problema com vale-presente', contexto: 'Cliente não consegue usar vale-presente.',
+            info: 'Código inválido.', dificuldade: 'intermediário',
+        config: { tipo: 'Reclamação', categoria: 'Pagamento', prioridade: 'Normal', setor: 'Financeiro' } },
+        { id: 36, titulo: 'Atendimento a cliente com deficiência', contexto: 'Cliente com deficiência visual pede ajuda.',
+            info: 'Cliente precisa de acompanhamento.', dificuldade: 'intermediário',
+        config: { tipo: 'Solicitação', categoria: 'Acessibilidade', prioridade: 'Alta', setor: 'Atendimento' } },
+        { id: 37, titulo: 'Reclamação sobre barulho', contexto: 'Cliente reclama de barulho excessivo na loja.',
+            info: 'Obra nas proximidades.', dificuldade: 'intermediário',
+        config: { tipo: 'Reclamação', categoria: 'Atendimento', prioridade: 'Normal', setor: 'Gerência' } },
+        { id: 38, titulo: 'Falta de variedade', contexto: 'Cliente acha que falta variedade de produtos.',
+            info: 'Concorrência oferece mais opções.', dificuldade: 'intermediário',
+        config: { tipo: 'Sugestão', categoria: 'Produto', prioridade: 'Baixa', setor: 'Marketing' } },
+        { id: 39, titulo: 'Problema na troca de produto', contexto: 'Cliente tentou trocar, mas foi negado.',
+            info: 'Produto usado.', dificuldade: 'intermediário',
+        config: { tipo: 'Reclamação', categoria: 'Troca', prioridade: 'Normal', setor: 'Atendimento' } },
+        { id: 40, titulo: 'Cliente nervoso', contexto: 'Cliente chega muito irritado.',
+            info: 'Já teve problemas anteriores.', dificuldade: 'intermediário',
+        config: { tipo: 'Reclamação', categoria: 'Atendimento', prioridade: 'Alta', setor: 'Gerência' } },
+
+        // --- AVANÇADOS (20) ---
+        { id: 41, titulo: 'Crise de atendimento', contexto: 'Vários clientes reclamam ao mesmo tempo.',
+            info: 'Sistema fora do ar.', dificuldade: 'avançado',
+        config: { tipo: 'Reclamação', categoria: 'Outros', prioridade: 'Urgente', setor: 'Gerência' } },
+        { id: 42, titulo: 'Fraude no cartão', contexto: 'Cliente suspeita de fraude em seu cartão.',
+            info: 'Compra não reconhecida.', dificuldade: 'avançado',
+        config: { tipo: 'Reclamação', categoria: 'Pagamento', prioridade: 'Urgente', setor: 'Financeiro' } },
+        { id: 43, titulo: 'Problema com recall', contexto: 'Cliente comprou produto que foi recolhido.',
+            info: 'Produto com defeito de fábrica.', dificuldade: 'avançado',
+        config: { tipo: 'Reclamação', categoria: 'Produto', prioridade: 'Alta', setor: 'Qualidade' } },
+        { id: 44, titulo: 'Cliente agressivo', contexto: 'Cliente se torna agressivo verbalmente.',
+            info: 'Não aceita a política de devolução.', dificuldade: 'avançado',
+        config: { tipo: 'Reclamação', categoria: 'Atendimento', prioridade: 'Urgente', setor: 'Gerência' } },
+        { id: 45, titulo: 'Vazamento de dados', contexto: 'Cliente descobre que seus dados foram expostos.',
+            info: 'Comunicação por e-mail.', dificuldade: 'avançado',
+        config: { tipo: 'Reclamação', categoria: 'Outros', prioridade: 'Urgente', setor: 'TI' } },
+        { id: 46, titulo: 'Problema com garantia', contexto: 'Fabricante não aceita garantia.',
+            info: 'Produto comprado há 6 meses.', dificuldade: 'avançado',
+        config: { tipo: 'Reclamação', categoria: 'Produto', prioridade: 'Alta', setor: 'Qualidade' } },
+        { id: 47, titulo: 'Acidente na loja', contexto: 'Cliente escorregou e se machucou.',
+            info: 'Chão molhado.', dificuldade: 'avançado',
+        config: { tipo: 'Ocorrência', categoria: 'Outros', prioridade: 'Urgente', setor: 'Gerência' } },
+        { id: 48, titulo: 'Greve de funcionários', contexto: 'Funcionários paralisam atividades.',
+            info: 'Reivindicações trabalhistas.', dificuldade: 'avançado',
+        config: { tipo: 'Ocorrência', categoria: 'Atendimento', prioridade: 'Urgente', setor: 'Gerência' } },
+        { id: 49, titulo: 'Cliente com necessidades especiais complexas', contexto: 'Cliente com autismo severo.',
+            info: 'Sensibilidade a barulhos e luzes.', dificuldade: 'avançado',
+        config: { tipo: 'Solicitação', categoria: 'Acessibilidade', prioridade: 'Alta', setor: 'Atendimento' } },
+        { id: 50, titulo: 'Denúncia de assédio', contexto: 'Cliente denuncia assédio de funcionário.',
+            info: 'Cliente muito abalado.', dificuldade: 'avançado',
+        config: { tipo: 'Reclamação', categoria: 'Atendimento', prioridade: 'Urgente', setor: 'Gerência' } },
+        { id: 51, titulo: 'Incêndio no estoque', contexto: 'Pequeno incêndio controlado.',
+            info: 'Fumaça e evacuação.', dificuldade: 'avançado',
+        config: { tipo: 'Ocorrência', categoria: 'Outros', prioridade: 'Urgente', setor: 'Gerência' } },
+        { id: 52, titulo: 'Cliente famoso', contexto: 'Cliente famoso está na loja e chama atenção.',
+            info: 'Segurança reforçada.', dificuldade: 'avançado',
+        config: { tipo: 'Solicitação', categoria: 'Atendimento', prioridade: 'Alta', setor: 'Gerência' } },
+        { id: 53, titulo: 'Boca a boca negativo', contexto: 'Cliente ameaça falar mal da loja nas redes.',
+            info: 'Cliente muito insatisfeito.', dificuldade: 'avançado',
+        config: { tipo: 'Reclamação', categoria: 'Atendimento', prioridade: 'Urgente', setor: 'Marketing' } },
+        { id: 54, titulo: 'Problema com fornecedor', contexto: 'Produto não chega, cliente espera.',
+            info: 'Falta de comunicação com fornecedor.', dificuldade: 'avançado',
+        config: { tipo: 'Solicitação', categoria: 'Estoque', prioridade: 'Alta', setor: 'Estoque' } },
+        { id: 55, titulo: 'Cliente com COVID', contexto: 'Cliente informa que testou positivo e esteve na loja.',
+            info: 'Protocolo sanitário.', dificuldade: 'avançado',
+        config: { tipo: 'Ocorrência', categoria: 'Outros', prioridade: 'Urgente', setor: 'Gerência' } },
+        { id: 56, titulo: 'Sistema de pagamento offline', contexto: 'Pagamento com cartão não funciona.',
+            info: 'Cliente sem dinheiro.', dificuldade: 'avançado',
+        config: { tipo: 'Reclamação', categoria: 'Pagamento', prioridade: 'Alta', setor: 'TI' } },
+        { id: 57, titulo: 'Cliente reclama de discriminação', contexto: 'Cliente se sentiu discriminado.',
+            info: 'Funcionário agiu de forma inadequada.', dificuldade: 'avançado',
+        config: { tipo: 'Reclamação', categoria: 'Atendimento', prioridade: 'Urgente', setor: 'Gerência' } },
+        { id: 58, titulo: 'Produto falsificado', contexto: 'Cliente encontrou produto falsificado na loja.',
+            info: 'Produto de marca famosa.', dificuldade: 'avançado',
+        config: { tipo: 'Reclamação', categoria: 'Produto', prioridade: 'Urgente', setor: 'Qualidade' } },
+        { id: 59, titulo: 'Evacuação da loja', contexto: 'Alarme dispara, loja é evacuada.',
+            info: 'Cliente assustado.', dificuldade: 'avançado',
+        config: { tipo: 'Ocorrência', categoria: 'Outros', prioridade: 'Urgente', setor: 'Gerência' } },
+        { id: 60, titulo: 'Cliente em situação de rua', contexto: 'Cliente em situação de rua pede ajuda.',
+            info: 'Precisa de assistência social.', dificuldade: 'avançado',
+        config: { tipo: 'Solicitação', categoria: 'Outros', prioridade: 'Alta', setor: 'Gerência' } }
+    ];
+
+    /* ================================================================
+       INICIALIZAÇÃO
+    ================================================================ */
+
+    function init() {
+        carregarEstado();
+        if (APP.clientes.length === 0) {
+            APP.clientes = [
+                { id: 1, nome: 'Ana Souza', telefone: '(11) 91234-5678', email: 'ana@email.com',
+                    perfil: 'Cliente frequente', obs: '' },
+                { id: 2, nome: 'Carlos Pereira', telefone: '(11) 98765-4321', email: 'carlos@email.com',
+                    perfil: 'Cliente VIP', obs: '' },
+                { id: 3, nome: 'Mariana Silva', telefone: '(11) 99876-5432', email: 'mariana@email.com',
+                    perfil: 'Cliente ocasional', obs: '' },
+                { id: 4, nome: 'José Santos', telefone: '(11) 91234-9876', email: 'jose@email.com',
+                    perfil: 'Fornecedor', obs: '' },
+                { id: 5, nome: 'Fernanda Lima', telefone: '(11) 97654-3210', email: 'fernanda@email.com',
+                    perfil: 'Cliente frequente', obs: '' }
+            ];
+            salvarEstado();
+        }
+        document.getElementById('dashboard-user').textContent = `Aluno: ${APP.aluno.nome || '—'}`;
+        renderizarTudo();
+        configurarNavegacao();
+        if (!APP.aluno.nome) abrirModalIdentificacao();
+        atualizarProgresso();
+        atualizarGamificacao();
+    }
+
+    /* ================================================================
+       IDENTIFICAÇÃO DO ALUNO
+    ================================================================ */
+
+    function abrirModalIdentificacao() {
+        const modal = document.createElement('div');
+        modal.className = 'modal-overlay open';
+        modal.id = 'modal-identificacao';
+        modal.innerHTML = `
+            <div class="modal-box">
+              <div class="modal-header"><span>Identificação do Aluno</span></div>
+              <form id="form-identificacao" onsubmit="salvarIdentificacao(event)">
+                <div><label class="required">Nome do Aluno</label><input type="text" id="id-nome" required></div>
+                <div><label class="required">Turma</label><input type="text" id="id-turma" required></div>
+                <div><label class="required">Professor</label><input type="text" id="id-professor" required></div>
+                <div><label>Supermercado fictício</label><input type="text" id="id-supermercado" value="Mercado Escola"></div>
+                <div><label>Data</label><input type="date" id="id-data"></div>
+                <div class="alert alert-info">Unidade Curricular 7 — Orientar clientes em relação às mercadorias, produtos e serviços</div>
+                <button type="submit" class="btn btn-primary btn-block">Iniciar Simulação</button>
+              </form>
+            </div>
+          `;
+        document.body.appendChild(modal);
+    }
+
+    function salvarIdentificacao(e) {
+        e.preventDefault();
+        APP.aluno.nome = document.getElementById('id-nome').value.trim();
+        APP.aluno.turma = document.getElementById('id-turma').value.trim();
+        APP.aluno.professor = document.getElementById('id-professor').value.trim();
+        APP.aluno.supermercado = document.getElementById('id-supermercado').value.trim() || 'Mercado Escola';
+        APP.aluno.data = document.getElementById('id-data').value || new Date().toISOString().split('T')[0];
+        salvarEstado();
+        document.getElementById('dashboard-user').textContent = `Aluno: ${APP.aluno.nome}`;
+        document.getElementById('modal-identificacao').remove();
+        addLog('Aluno identificado', `${APP.aluno.nome} - ${APP.aluno.turma}`);
+        renderizarTudo();
+        atualizarProgresso();
+        atualizarGamificacao();
+    }
+
+    /* ================================================================
+       NAVEGAÇÃO
+    ================================================================ */
+
+    function configurarNavegacao() {
+        document.querySelectorAll('#sidebar nav a').forEach(link => {
+            link.addEventListener('click', function(e) {
+                e.preventDefault();
+                const page = this.dataset.page;
+                document.querySelectorAll('#sidebar nav a').forEach(a => a.classList.remove('active'));
+                this.classList.add('active');
+                document.querySelectorAll('.page-section').forEach(s => s.classList.remove('active'));
+                const target = document.getElementById(`page-${page}`);
+                if (target) target.classList.add('active');
+                // Atualizar conteúdo de algumas páginas ao acessar
+                if (page === 'avaliacao') renderAvaliacao();
+                if (page === 'dashboard') { atualizarDashboardCompetencias();
+                    atualizarGamificacao(); }
+            });
+        });
+    }
+
+    /* ================================================================
+       LOCALSTORAGE
+    ================================================================ */
+
+    function salvarEstado() {
+        try {
+            localStorage.setItem('sac_educacional', JSON.stringify(APP));
+        } catch (e) { console.warn('Erro ao salvar localStorage', e); }
+    }
+
+    function carregarEstado() {
+        try {
+            const data = localStorage.getItem('sac_educacional');
+            if (data) {
+                const parsed = JSON.parse(data);
+                APP = { ...APP, ...parsed };
+                // Garantir arrays e objetos
+                APP.clientes = APP.clientes || [];
+                APP.atendimentos = APP.atendimentos || [];
+                APP.ocorrencias = APP.ocorrencias || [];
+                APP.protocolos = APP.protocolos || [];
+                APP.interacoes = APP.interacoes || [];
+                APP.logs = APP.logs || [];
+                APP.avaliacao = APP.avaliacao || { total: 0, detalhes: {} };
+                APP.aluno = APP.aluno || { nome: '', turma: '', professor: '', supermercado: '', data: '' };
+                APP.contadorProtocolo = APP.contadorProtocolo || 0;
+                APP.xp = APP.xp || 0;
+                APP.nivel = APP.nivel || 1;
+                APP.conquistas = APP.conquistas || [];
+                APP.missoes = APP.missoes || JSON.parse(JSON.stringify(MISSOES));
+                APP.estrelas = APP.estrelas || 0;
+                APP.casosResolvidos = APP.casosResolvidos || 0;
+                APP.taxaAcerto = APP.taxaAcerto || 0;
+                APP.tempoMedio = APP.tempoMedio || 0;
+                APP.competencias = APP.competencias || {
+                    atendimento: 0,
+                    escuta_ativa: 0,
+                    registro: 0,
+                    classificacao: 0,
+                    priorizacao: 0,
+                    encaminhamento: 0,
+                    analise: 0,
+                    solucao: 0,
+                    comunicacao: 0,
+                    encerramento: 0
+                };
+                APP.stats = APP.stats || {
+                    atendimentos: 0,
+                    ocorrencias: 0,
+                    solucoes: 0,
+                    encerramentos: 0,
+                    reclamacoes: 0,
+                    protocolos: 0,
+                    feedback_5: 0,
+                    solucoes_corretas: 0,
+                    prioridades_corretas: 0
+                };
+            }
+        } catch (e) { console.warn('Erro ao carregar localStorage', e); }
+    }
+
+    /* ================================================================
+       LOGS
+    ================================================================ */
+
+    function addLog(acao, descricao = '') {
+        const now = new Date();
+        const ts = now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+        APP.logs.push({ horario: ts, acao, descricao, timestamp: now.toISOString() });
+        salvarEstado();
+        atualizarDashboardTimeline();
+        atualizarProgresso();
+    }
+
+    function atualizarDashboardTimeline() {
+        const container = document.getElementById('dashboard-timeline');
+        if (APP.logs.length === 0) {
+            container.innerHTML = '<div class="no-data">Nenhuma ação registrada ainda.</div>';
+            return;
+        }
+        const recentes = APP.logs.slice(-8).reverse();
+        container.innerHTML = recentes.map(log =>
+            `<div class="timeline-item"><div class="time">${log.horario}</div><div class="desc">${log.acao} ${log.descricao ? '— ' + log.descricao : ''}</div></div>`
+        ).join('');
+    }
+
+    /* ================================================================
+       PROGRESSO
+    ================================================================ */
+
+    function atualizarProgresso() {
+        const totalEtapas = 15;
+        let concluidas = 0;
+        if (APP.aluno.nome) concluidas++;
+        if (APP.clientes.length > 0) concluidas++;
+        if (APP.atendimentos.length > 0) concluidas++;
+        if (APP.ocorrencias.length > 0) {
+            const occs = APP.ocorrencias;
+            if (occs.some(o => o.status !== 'Aberta')) concluidas++;
+            if (occs.some(o => o.status === 'Encaminhada' || o.status === 'Em análise' || o.status === 'Resolvida' ||
+                    o.status === 'Encerrada')) concluidas++;
+            if (occs.some(o => o.status === 'Em análise')) concluidas++;
+            if (occs.some(o => o.status === 'Resolvida')) concluidas++;
+            if (occs.some(o => o.status === 'Encerrada')) concluidas++;
+            if (occs.some(o => o.feedback)) concluidas++;
+        }
+        const pct = Math.min(100, Math.round((concluidas / totalEtapas) * 100));
+        document.getElementById('progress-fill').style.width = pct + '%';
+        document.getElementById('progress-text').textContent = pct + '%';
+
+        const abertas = APP.ocorrencias.filter(o => o.status === 'Aberta').length;
+        const encaminhadas = APP.ocorrencias.filter(o => o.status === 'Encaminhada').length;
+        const analise = APP.ocorrencias.filter(o => o.status === 'Em análise').length;
+        const resolvidas = APP.ocorrencias.filter(o => o.status === 'Resolvida').length;
+        const encerradas = APP.ocorrencias.filter(o => o.status === 'Encerrada').length;
+        document.getElementById('stat-clientes').textContent = APP.clientes.length;
+        document.getElementById('stat-atendimentos').textContent = APP.atendimentos.length;
+        document.getElementById('stat-ocorrencias-abertas').textContent = abertas;
+        document.getElementById('stat-ocorrencias-encaminhadas').textContent = encaminhadas;
+        document.getElementById('stat-ocorrencias-analise').textContent = analise;
+        document.getElementById('stat-ocorrencias-resolvidas').textContent = resolvidas;
+        document.getElementById('stat-ocorrencias-encerradas').textContent = encerradas;
+        document.getElementById('stat-protocolos').textContent = APP.protocolos.length;
+        document.getElementById('stat-interacoes').textContent = APP.interacoes.length;
+        const pontuacao = calcularPontuacao();
+        document.getElementById('stat-pontuacao').textContent = pontuacao;
+        // Atualizar gamificação
+        atualizarGamificacao();
+    }
+
+    /* ================================================================
+       GAMIFICAÇÃO
+    ================================================================ */
+
+    function atualizarGamificacao() {
+        // Nível
+        let nivelAtual = 1;
+        for (let i = NIVEIS.length - 1; i >= 0; i--) {
+            if (APP.xp >= NIVEIS[i].xpMin) {
+                nivelAtual = NIVEIS[i].nivel;
+                break;
+            }
+        }
+        APP.nivel = nivelAtual;
+        const nivelObj = NIVEIS.find(n => n.nivel === nivelAtual);
+        document.getElementById('nivel-badge').textContent = nivelObj ? `${nivelObj.nivel} - ${nivelObj.titulo}` : 'Nível 1';
+        document.getElementById('xp-atual').textContent = APP.xp;
+
+        // XP para próximo nível
+        const proximo = NIVEIS.find(n => n.nivel === nivelAtual + 1);
+        if (proximo) {
+            const xpProximo = proximo.xpMin;
+            const xpAtual = nivelObj ? nivelObj.xpMin : 0;
+            const progresso = ((APP.xp - xpAtual) / (xpProximo - xpAtual)) * 100;
+            document.getElementById('xp-bar-fill').style.width = Math.min(100, progresso) + '%';
+            document.getElementById('proximo-nivel').textContent = `Próximo nível: ${xpProximo} XP (${Math.round(progresso)}%)`;
+        } else {
+            document.getElementById('xp-bar-fill').style.width = '100%';
+            document.getElementById('proximo-nivel').textContent = '🎉 Nível máximo alcançado!';
+        }
+
+        // Conquistas
+        document.getElementById('total-conquistas').textContent = APP.conquistas.length;
+
+        // Estrelas
+        document.getElementById('total-estrelas').textContent = APP.estrelas;
+
+        // Missões concluídas
+        const missoesConcluidas = APP.missoes.filter(m => m.progresso >= m.alvo).length;
+        document.getElementById('missoes-concluidas').textContent = missoesConcluidas;
+
+        // Verificar conquistas automaticamente
+        verificarConquistas();
+        verificarMissoes();
+        salvarEstado();
+    }
+
+    function verificarConquistas() {
+        const stats = APP.stats;
+        const conquistas = CONQUISTAS;
+        conquistas.forEach(c => {
+            if (APP.conquistas.includes(c.id)) return;
+            let ok = false;
+            if (c.id === 'primeiro_atendimento' && stats.atendimentos >= 1) ok = true;
+            if (c.id === 'primeira_ocorrencia' && stats.ocorrencias >= 1) ok = true;
+            if (c.id === 'primeira_solucao' && stats.solucoes >= 1) ok = true;
+            if (c.id === 'primeiro_encerramento' && stats.encerramentos >= 1) ok = true;
+            if (c.id === 'especialista_reclamacoes' && stats.reclamacoes >= 5) ok = true;
+            if (c.id === 'mestre_protocolos' && stats.protocolos >= 10) ok = true;
+            if (c.id === 'cliente_encantado' && stats.feedback_5 >= 3) ok = true;
+            if (c.id === 'analista_qualidade' && stats.solucoes_corretas >= 5) ok = true;
+            if (c.id === 'especialista_prioridades' && stats.prioridades_corretas >= 5) ok = true;
+            if (ok) {
+                APP.conquistas.push(c.id);
+                addLog('🏆 Conquista desbloqueada', `${c.icone} ${c.nome}`);
+                mostrarNotificacao(`🏆 Conquista: ${c.icone} ${c.nome}`);
+                // Efeito confete
+                criarConfete();
+            }
+        });
+    }
+
+    function verificarMissoes() {
+        APP.missoes.forEach(m => {
+            if (m.progresso >= m.alvo) return;
+            // Atualizar progresso com base nas estatísticas
+            if (m.id === 'missao_diaria_1') {
+                const hoje = new Date().toDateString();
+                const atendimentosHoje = APP.atendimentos.filter(a => {
+                    const d = new Date(a.data);
+                    return d.toDateString() === hoje;
+                }).length;
+                m.progresso = Math.min(m.alvo, atendimentosHoje);
+            }
+            if (m.id === 'missao_diaria_2') {
+                const hoje = new Date().toDateString();
+                const ocorrenciasHoje = APP.ocorrencias.filter(o => {
+                    const d = new Date(o.data);
+                    return d.toDateString() === hoje;
+                }).length;
+                m.progresso = Math.min(m.alvo, ocorrenciasHoje);
+            }
+            if (m.id === 'missao_semanal_1') {
+                const semana = new Date();
+                semana.setDate(semana.getDate() - 7);
+                const resolvidas = APP.ocorrencias.filter(o => o.status === 'Resolvida' || o.status === 'Encerrada');
+                m.progresso = Math.min(m.alvo, resolvidas.length);
+            }
+            if (m.id === 'missao_avancada_1') {
+                // Acertar 3 desafios difíceis sem erros - usamos estatística de acertos
+                m.progresso = Math.min(m.alvo, APP.stats.solucoes_corretas);
+            }
+            if (m.progresso >= m.alvo) {
+                // Missão concluída
+                addLog('📌 Missão concluída', m.nome);
+                mostrarNotificacao(`📌 Missão concluída: ${m.nome} (+${m.recompensa} XP)`);
+                adicionarXP(m.recompensa);
+            }
+        });
+        salvarEstado();
+    }
+
+    function adicionarXP(valor) {
+        APP.xp += valor;
+        salvarEstado();
+        atualizarGamificacao();
+    }
+
+    function adicionarEstrelas(valor) {
+        APP.estrelas += valor;
+        salvarEstado();
+        atualizarGamificacao();
+    }
+
+    function mostrarNotificacao(msg) {
+        const div = document.createElement('div');
+        div.style.cssText =
+            'position:fixed;bottom:20px;right:20px;background:#0b1a2e;color:#fff;padding:1rem 1.5rem;border-radius:12px;z-index:999;box-shadow:0 8px 20px rgba(0,0,0,.3);animation:fadeIn .5s;max-width:300px;font-weight:600;';
+        div.textContent = msg;
+        document.body.appendChild(div);
+        setTimeout(() => { div.style.opacity = '0';
+            div.style.transition = '.5s';
+            setTimeout(() => div.remove(), 600); }, 4000);
+    }
+
+    function criarConfete() {
+        const emojis = ['🎉', '🌟', '✨', '🎊', '⭐'];
+        for (let i = 0; i < 6; i++) {
+            const span = document.createElement('span');
+            span.textContent = emojis[i % emojis.length];
+            span.style.cssText =
+                `position:fixed;top:${30+Math.random()*40}%;left:${10+Math.random()*80}%;font-size:${2+Math.random()*2}rem;pointer-events:none;z-index:999;animation:confetti ${1+Math.random()*1}s ease-out forwards;`;
+            document.body.appendChild(span);
+            setTimeout(() => span.remove(), 2000);
+        }
+    }
+
+    /* ================================================================
+       CLIENTES
+    ================================================================ */
+
+    function abrirModalCliente(id) {
+        const modal = document.getElementById('modal-cliente');
+        modal.classList.add('open');
+        const form = document.getElementById('form-cliente');
+        form.reset();
+        document.getElementById('cliente-id').value = '';
+        document.getElementById('modal-cliente-title').textContent = 'Novo Cliente';
+        if (id) {
+            const cliente = APP.clientes.find(c => c.id === id);
+            if (cliente) {
+                document.getElementById('modal-cliente-title').textContent = 'Editar Cliente';
+                document.getElementById('cliente-id').value = cliente.id;
+                document.getElementById('cliente-nome').value = cliente.nome;
+                document.getElementById('cliente-telefone').value = cliente.telefone || '';
+                document.getElementById('cliente-email').value = cliente.email || '';
+                document.getElementById('cliente-perfil').value = cliente.perfil || '';
+                document.getElementById('cliente-obs').value = cliente.obs || '';
+            }
+        }
+    }
+
+    function salvarCliente(e) {
+        e.preventDefault();
+        const id = document.getElementById('cliente-id').value;
+        const nome = document.getElementById('cliente-nome').value.trim();
+        const telefone = document.getElementById('cliente-telefone').value.trim();
+        const email = document.getElementById('cliente-email').value.trim();
+        const perfil = document.getElementById('cliente-perfil').value;
+        const obs = document.getElementById('cliente-obs').value.trim();
+
+        if (id) {
+            const idx = APP.clientes.findIndex(c => c.id == id);
+            if (idx >= 0) {
+                APP.clientes[idx] = { ...APP.clientes[idx], nome, telefone, email, perfil, obs };
+            }
+            addLog('Cliente editado', nome);
+        } else {
+            const novoId = APP.clientes.length ? Math.max(...APP.clientes.map(c => c.id)) + 1 : 1;
+            APP.clientes.push({ id: novoId, nome, telefone, email, perfil, obs });
+            addLog('Cliente cadastrado', nome);
+            adicionarXP(10);
+        }
+        salvarEstado();
+        fecharModal('modal-cliente');
+        renderClientes();
+        atualizarProgresso();
+    }
+
+    function excluirCliente(id) {
+        if (!confirm('Excluir este cliente?')) return;
+        const cliente = APP.clientes.find(c => c.id === id);
+        APP.clientes = APP.clientes.filter(c => c.id !== id);
+        addLog('Cliente excluído', cliente ? cliente.nome : '');
+        salvarEstado();
+        renderClientes();
+        atualizarProgresso();
+    }
+
+    function renderClientes() {
+        const tbody = document.getElementById('clientes-tbody');
+        const search = document.getElementById('search-cliente').value.toLowerCase();
+        const list = APP.clientes.filter(c => c.nome.toLowerCase().includes(search));
+        if (list.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="5" class="text-center text-muted">Nenhum cliente encontrado.</td></tr>`;
+            return;
+        }
+        tbody.innerHTML = list.map(c =>
+            `<tr>
+              <td><strong>${c.nome}</strong></td>
+              <td>${c.telefone || '—'}</td>
+              <td>${c.email || '—'}</td>
+              <td><span class="badge badge-blue">${c.perfil || '—'}</span></td>
+              <td>
+                <button class="btn btn-sm btn-outline" onclick="abrirModalCliente(${c.id})">✏️</button>
+                <button class="btn btn-sm btn-danger" onclick="excluirCliente(${c.id})">🗑️</button>
+                <button class="btn btn-sm btn-primary" onclick="verHistoricoCliente(${c.id})">📜</button>
+              </td>
+            </tr>`
+        ).join('');
+    }
+
+    function verHistoricoCliente(id) {
+        const cliente = APP.clientes.find(c => c.id === id);
+        if (!cliente) return;
+        const ocorrencias = APP.ocorrencias.filter(o => o.clienteId === id);
+        const atendimentos = APP.atendimentos.filter(a => a.clienteId === id);
+        let html =
+            `<h4>Histórico de ${cliente.nome}</h4><div class="timeline">`;
+        if (atendimentos.length === 0 && ocorrencias.length === 0) {
+            html += `<div class="no-data">Nenhum registro encontrado.</div>`;
+        }
+        atendimentos.forEach(a => {
+            html +=
+                `<div class="timeline-item"><div class="time">${a.data || '—'}</div><div class="desc">📞 Atendimento: ${a.necessidade || ''}</div></div>`;
+        });
+        ocorrencias.forEach(o => {
+            html +=
+                `<div class="timeline-item"><div class="time">${o.data || '—'}</div><div class="desc">📋 Ocorrência ${o.protocolo || ''} — ${o.status || ''}</div></div>`;
+        });
+        html += `</div><div class="alert alert-info mt-1">Consulte o histórico para compreender o contexto, mas confirme as informações atuais diretamente com o cliente.</div>`;
+        const modal = document.createElement('div');
+        modal.className = 'modal-overlay open';
+        modal.id = 'modal-historico';
+        modal.innerHTML =
+            `<div class="modal-box"><div class="modal-header"><span>Histórico</span><button class="close-btn" onclick="this.closest('.modal-overlay').remove()">&times;</button></div>${html}</div>`;
+        document.body.appendChild(modal);
+    }
+
+    /* ================================================================
+       ATENDIMENTOS
+    ================================================================ */
+
+    function abrirModalAtendimento() {
+        const modal = document.getElementById('modal-atendimento');
+        modal.classList.add('open');
+        document.getElementById('form-atendimento').reset();
+        popularSelectClientes('atendimento-cliente');
+    }
+
+    function salvarAtendimento(e) {
+        e.preventDefault();
+        const clienteId = parseInt(document.getElementById('atendimento-cliente').value);
+        const canal = document.getElementById('atendimento-canal').value;
+        const necessidade = document.getElementById('atendimento-necessidade').value.trim();
+        const perguntas = document.getElementById('atendimento-perguntas').value.trim();
+        const informacoes = document.getElementById('atendimento-informacoes').value.trim();
+        const solucao = document.getElementById('atendimento-solucao').value.trim();
+        const encaminhar = document.getElementById('atendimento-encaminhar').value;
+
+        if (!clienteId || !canal || !necessidade) {
+            alert('Preencha os campos obrigatórios.');
+            return;
+        }
+
+        const cliente = APP.clientes.find(c => c.id === clienteId);
+        APP.atendimentos.push({
+            id: Date.now(),
+            clienteId,
+            clienteNome: cliente ? cliente.nome : '',
+            canal,
+            necessidade,
+            perguntas,
+            informacoes,
+            solucao,
+            encaminhar,
+            data: new Date().toLocaleString('pt-BR')
+        });
+        APP.stats.atendimentos++;
+        addLog('Atendimento registrado', `Cliente: ${cliente ? cliente.nome : ''}`);
+        adicionarXP(20);
+        salvarEstado();
+        fecharModal('modal-atendimento');
+        renderAtendimentos();
+        atualizarProgresso();
+    }
+
+    function renderAtendimentos() {
+        const tbody = document.getElementById('atendimentos-tbody');
+        if (APP.atendimentos.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="5" class="text-center text-muted">Nenhum atendimento registrado.</td></tr>`;
+            return;
+        }
+        tbody.innerHTML = APP.atendimentos.slice().reverse().map(a =>
+            `<tr>
+              <td><strong>${a.clienteNome || '—'}</strong></td>
+              <td><span class="badge badge-blue">${a.canal}</span></td>
+              <td>${a.necessidade.substring(0, 50)}${a.necessidade.length>50?'...':''}</td>
+              <td>${a.data || '—'}</td>
+              <td><button class="btn btn-sm btn-outline" onclick="verDetalhesAtendimento(${a.id})">👁️</button></td>
+            </tr>`
+        ).join('');
+    }
+
+    function verDetalhesAtendimento(id) {
+        const a = APP.atendimentos.find(item => item.id === id);
+        if (!a) return;
+        let html =
+            `<div class="grid-2"><div><strong>Cliente:</strong> ${a.clienteNome || '—'}</div><div><strong>Canal:</strong> ${a.canal}</div></div>`;
+        html +=
+            `<div><strong>Necessidade:</strong> ${a.necessidade}</div><div><strong>Perguntas:</strong> ${a.perguntas || '—'}</div>`;
+        html += `<div><strong>Informações:</strong> ${a.informacoes || '—'}</div><div><strong>Solução inicial:</strong> ${a.solucao || '—'}</div>`;
+        html += `<div><strong>Encaminhar?</strong> ${a.encaminhar}</div><div><strong>Data:</strong> ${a.data}</div>`;
+        const modal = document.createElement('div');
+        modal.className = 'modal-overlay open';
+        modal.innerHTML =
+            `<div class="modal-box"><div class="modal-header"><span>Detalhes do Atendimento</span><button class="close-btn" onclick="this.closest('.modal-overlay').remove()">&times;</button></div>${html}</div>`;
+        document.body.appendChild(modal);
+    }
+
+    /* ================================================================
+       OCORRÊNCIAS
+    ================================================================ */
+
+    function abrirModalOcorrencia(id) {
+        const modal = document.getElementById('modal-ocorrencia');
+        modal.classList.add('open');
+        const form = document.getElementById('form-ocorrencia');
+        form.reset();
+        document.getElementById('ocorrencia-id').value = '';
+        document.getElementById('modal-ocorrencia-title').textContent = 'Nova Ocorrência';
+        document.getElementById('ocorrencia-protocolo').value = '';
+        popularSelectClientes('ocorrencia-cliente');
+
+        if (id) {
+            const occ = APP.ocorrencias.find(o => o.id === id);
+            if (occ) {
+                document.getElementById('modal-ocorrencia-title').textContent = 'Editar Ocorrência';
+                document.getElementById('ocorrencia-id').value = occ.id;
+                document.getElementById('ocorrencia-protocolo').value = occ.protocolo || '';
+                document.getElementById('ocorrencia-cliente').value = occ.clienteId || '';
+                document.getElementById('ocorrencia-tipo').value = occ.tipo || '';
+                document.getElementById('ocorrencia-categoria').value = occ.categoria || '';
+                document.getElementById('ocorrencia-prioridade').value = occ.prioridade || '';
+                document.getElementById('ocorrencia-produto').value = occ.produto || '';
+                document.getElementById('ocorrencia-descricao').value = occ.descricao || '';
+                document.getElementById('ocorrencia-setor').value = occ.setor || '';
+                document.getElementById('ocorrencia-justificativa').value = occ.justificativa || '';
+                document.getElementById('ocorrencia-providencia').value = occ.providencia || '';
+            }
+        }
+    }
+
+    function salvarOcorrencia(e) {
+        e.preventDefault();
+        const id = document.getElementById('ocorrencia-id').value;
+        const clienteId = parseInt(document.getElementById('ocorrencia-cliente').value);
+        const tipo = document.getElementById('ocorrencia-tipo').value;
+        const categoria = document.getElementById('ocorrencia-categoria').value;
+        const prioridade = document.getElementById('ocorrencia-prioridade').value;
+        const produto = document.getElementById('ocorrencia-produto').value.trim();
+        const descricao = document.getElementById('ocorrencia-descricao').value.trim();
+        const setor = document.getElementById('ocorrencia-setor').value;
+        const justificativa = document.getElementById('ocorrencia-justificativa').value.trim();
+        const providencia = document.getElementById('ocorrencia-providencia').value.trim();
+
+        if (!clienteId || !tipo || !categoria || !prioridade || !descricao || !setor || !justificativa) {
+            alert('Preencha todos os campos obrigatórios.');
+            return;
+        }
+
+        const cliente = APP.clientes.find(c => c.id === clienteId);
+        const now = new Date();
+        const dataStr = now.toLocaleString('pt-BR');
+
+        if (id) {
+            const idx = APP.ocorrencias.findIndex(o => o.id == id);
+            if (idx >= 0) {
+                APP.ocorrencias[idx] = {
+                    ...APP.ocorrencias[idx],
+                    clienteId,
+                    clienteNome: cliente ? cliente.nome : '',
+                    tipo,
+                    categoria,
+                    prioridade,
+                    produto,
+                    descricao,
+                    setor,
+                    justificativa,
+                    providencia,
+                    data: dataStr
+                };
+            }
+            addLog('Ocorrência editada', `Protocolo: ${APP.ocorrencias[idx].protocolo}`);
+        } else {
+            APP.contadorProtocolo++;
+            const protocolo = `SAC-${new Date().getFullYear()}-${String(APP.contadorProtocolo).padStart(6,'0')}`;
+            const nova = {
+                id: Date.now(),
+                protocolo,
+                clienteId,
+                clienteNome: cliente ? cliente.nome : '',
+                tipo,
+                categoria,
+                prioridade,
+                produto,
+                descricao,
+                setor,
+                justificativa,
+                providencia,
+                status: 'Aberta',
+                data: dataStr,
+                analise: '',
+                solucao: '',
+                retorno: '',
+                feedback: null,
+                encaminhamento: '',
+                prazo: calcularPrazo(tipo)
+            };
+            APP.ocorrencias.push(nova);
+            APP.protocolos.push({
+                protocolo,
+                cliente: cliente ? cliente.nome : '',
+                data: dataStr,
+                status: 'Aberta'
+            });
+            APP.stats.ocorrencias++;
+            APP.stats.protocolos++;
+            if (tipo === 'Reclamação') APP.stats.reclamacoes++;
+            addLog('Ocorrência criada', `Protocolo: ${protocolo}`);
+            addLog('Protocolo gerado', protocolo);
+            adicionarXP(30);
+        }
+        salvarEstado();
+        fecharModal('modal-ocorrencia');
+        renderOcorrencias();
+        renderProtocolos();
+        atualizarProgresso();
+        atualizarGamificacao();
+    }
+
+    function calcularPrazo(tipo) {
+        const prazos = { 'Dúvida': 4, 'Reclamação': 24, 'Solicitação': 24, 'Sugestão': 72, 'Elogio': 24, 'Ocorrência': 24,
+            'Outro': 24 };
+        const horas = prazos[tipo] || 24;
+        const now = new Date();
+        now.setHours(now.getHours() + horas);
+        return now.toLocaleString('pt-BR');
+    }
+
+    function renderOcorrencias() {
+        const tbody = document.getElementById('ocorrencias-tbody');
+        if (APP.ocorrencias.length === 0) {
+            tbody.innerHTML =
+                `<tr><td colspan="6" class="text-center text-muted">Nenhuma ocorrência registrada.</td></tr>`;
+            return;
+        }
+        tbody.innerHTML = APP.ocorrencias.slice().reverse().map(o =>
+            `<tr>
+              <td><strong>${o.protocolo}</strong></td>
+              <td>${o.clienteNome || '—'}</td>
+              <td><span class="tag tag-primary">${o.tipo}</span></td>
+              <td><span class="badge ${o.prioridade==='Alta'?'badge-red':o.prioridade==='Urgente'?'badge-red':o.prioridade==='Normal'?'badge-yellow':'badge-gray'}">${o.prioridade}</span></td>
+              <td><span class="badge ${o.status==='Aberta'?'badge-gray':o.status==='Encaminhada'?'badge-yellow':o.status==='Em análise'?'badge-blue':o.status==='Resolvida'?'badge-green':o.status==='Encerrada'?'badge-green':'badge-gray'}">${o.status}</span></td>
+              <td>
+                <button class="btn btn-sm btn-outline" onclick="verDetalhesOcorrencia(${o.id})">👁️</button>
+                <button class="btn btn-sm btn-primary" onclick="abrirModalOcorrencia(${o.id})">✏️</button>
+              </td>
+            </tr>`
+        ).join('');
+    }
+
+    function renderProtocolos() {
+        const tbody = document.getElementById('protocolos-tbody');
+        if (APP.protocolos.length === 0) {
+            tbody.innerHTML =
+                `<tr><td colspan="5" class="text-center text-muted">Nenhum protocolo gerado.</td></tr>`;
+            return;
+        }
+        tbody.innerHTML = APP.protocolos.slice().reverse().map(p =>
+            `<tr>
+              <td><strong>${p.protocolo}</strong> <button class="copy-btn" onclick="copiarTexto('${p.protocolo}')">📋</button></td>
+              <td>${p.cliente || '—'}</td>
+              <td>${p.data || '—'}</td>
+              <td><span class="badge ${p.status==='Aberta'?'badge-gray':p.status==='Encaminhada'?'badge-yellow':p.status==='Em análise'?'badge-blue':p.status==='Resolvida'?'badge-green':p.status==='Encerrada'?'badge-green':'badge-gray'}">${p.status}</span></td>
+              <td><button class="btn btn-sm btn-outline" onclick="verOcorrenciaPorProtocolo('${p.protocolo}')">🔍</button></td>
+            </tr>`
+        ).join('');
+    }
+
+    function verOcorrenciaPorProtocolo(protocolo) {
+        const occ = APP.ocorrencias.find(o => o.protocolo === protocolo);
+        if (occ) verDetalhesOcorrencia(occ.id);
+    }
+
+    function copiarTexto(texto) {
+        navigator.clipboard.writeText(texto).then(() => {
+            alert('Protocolo copiado!');
+        }).catch(() => {
+            const ta = document.createElement('textarea');
+            ta.value = texto;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            ta.remove();
+            alert('Protocolo copiado!');
+        });
+    }
+
+    /* ================================================================
+       DETALHES OCORRÊNCIA E AÇÕES
+    ================================================================ */
+
+    function verDetalhesOcorrencia(id) {
+        const occ = APP.ocorrencias.find(o => o.id === id);
+        if (!occ) return;
+        APP.ocorrenciaEmEdicao = occ;
+        const container = document.getElementById('detalhes-ocorrencia-conteudo');
+        let html =
+            `<div class="grid-2"><div><strong>Protocolo:</strong> ${occ.protocolo}</div><div><strong>Cliente:</strong> ${occ.clienteNome || '—'}</div></div>`;
+        html +=
+            `<div class="grid-2"><div><strong>Tipo:</strong> ${occ.tipo}</div><div><strong>Categoria:</strong> ${occ.categoria}</div></div>`;
+        html +=
+            `<div class="grid-2"><div><strong>Prioridade:</strong> ${occ.prioridade}</div><div><strong>Status:</strong> ${occ.status}</div></div>`;
+        html +=
+            `<div><strong>Descrição:</strong> ${occ.descricao}</div><div><strong>Setor:</strong> ${occ.setor}</div><div><strong>Justificativa:</strong> ${occ.justificativa}</div>`;
+        if (occ.produto) html += `<div><strong>Produto:</strong> ${occ.produto}</div>`;
+        if (occ.providencia) html += `<div><strong>Providência inicial:</strong> ${occ.providencia}</div>`;
+        if (occ.analise) html += `<div><strong>Análise:</strong> ${occ.analise}</div>`;
+        if (occ.solucao) html += `<div><strong>Solução:</strong> ${occ.solucao}</div>`;
+        if (occ.retorno) html += `<div><strong>Retorno:</strong> ${occ.retorno}</div>`;
+        if (occ.feedback) {
+            html +=
+                `<div><strong>Feedback:</strong> Nota ${occ.feedback.nota || '—'} - ${occ.feedback.comentario || ''} (Solucionado: ${occ.feedback.solucionado || '—'})</div>`;
+        }
+        html += `<div><strong>Data abertura:</strong> ${occ.data}</div><div><strong>Prazo:</strong> ${occ.prazo || '—'}</div>`;
+        container.innerHTML = html;
+        document.getElementById('modal-detalhes-ocorrencia').classList.add('open');
+        document.getElementById('acao-ocorrencia-area').innerHTML = '';
+    }
+
+    function acaoOcorrencia(acao) {
+        const occ = APP.ocorrenciaEmEdicao;
+        if (!occ) return;
+        const area = document.getElementById('acao-ocorrencia-area');
+
+        if (acao === 'analisar') {
+            if (occ.status !== 'Aberta' && occ.status !== 'Encaminhada') {
+                alert('Esta ocorrência não pode ser analisada agora.');
+                return;
+            }
+            area.innerHTML = `
+              <div class="card mt-1">
+                <h4>🔍 Análise</h4>
+                <label>Informações verificadas / Análise</label>
+                <textarea id="acao-analise-texto" rows="3"></textarea>
+                <button class="btn btn-primary mt-1" onclick="confirmarAnalise()">Registrar Análise</button>
+              </div>
+            `;
+        } else if (acao === 'solucionar') {
+            if (occ.status !== 'Em análise') {
+                alert('A ocorrência precisa estar em análise para ser solucionada.');
+                return;
+            }
+            area.innerHTML = `
+              <div class="card mt-1">
+                <h4>✅ Solução</h4>
+                <label>Providências / Solução proposta</label>
+                <textarea id="acao-solucao-texto" rows="3"></textarea>
+                <button class="btn btn-success mt-1" onclick="confirmarSolucao()">Registrar Solução</button>
+              </div>
+            `;
+        } else if (acao === 'retornar') {
+            if (occ.status !== 'Resolvida' && occ.status !== 'Em análise') {
+                alert('A ocorrência precisa estar resolvida ou em análise para retornar ao cliente.');
+                return;
+            }
+            area.innerHTML = `
+              <div class="card mt-1">
+                <h4>📞 Retorno ao Cliente</h4>
+                <div class="grid-2">
+                  <div><label>Canal</label>
+                    <select id="acao-retorno-canal">
+                      <option>Telefone</option><option>WhatsApp</option><option>E-mail</option><option>Presencial</option><option>Chat</option>
+                    </select>
+                  </div>
+                  <div><label>Resultado</label>
+                    <select id="acao-retorno-resultado">
+                      <option>satisfeito</option><option>parcialmente satisfeito</option><option>insatisfeito</option><option>não localizado</option>
+                    </select>
+                  </div>
+                </div>
+                <label>Mensagem / Solução apresentada</label>
+                <textarea id="acao-retorno-mensagem" rows="3"></textarea>
+                <button class="btn btn-primary mt-1" onclick="confirmarRetorno()">Registrar Retorno</button>
+              </div>
+            `;
+        } else if (acao === 'encerrar') {
+            const etapas = [
+                occ.clienteId, occ.descricao, occ.tipo, occ.categoria,
+                occ.prioridade, occ.protocolo, occ.setor, occ.analise, occ.solucao,
+                occ.retorno, occ.feedback
+            ];
+            const faltam = etapas.some(e => !e);
+            if (faltam) {
+                alert(
+                    'Não é possível encerrar: todas as etapas (cliente, descrição, tipo, categoria, prioridade, protocolo, setor, análise, solução, retorno, feedback) devem estar completas.');
+                return;
+            }
+            if (occ.status === 'Encerrada') {
+                alert('Esta ocorrência já está encerrada.');
+                return;
+            }
+            if (!confirm('Confirmar encerramento da ocorrência?')) return;
+            occ.status = 'Encerrada';
+            const p = APP.protocolos.find(p => p.protocolo === occ.protocolo);
+            if (p) p.status = 'Encerrada';
+            APP.stats.encerramentos++;
+            addLog('Ocorrência encerrada', `Protocolo: ${occ.protocolo}`);
+            adicionarXP(50);
+            salvarEstado();
+            fecharModal('modal-detalhes-ocorrencia');
+            renderOcorrencias();
+            renderProtocolos();
+            atualizarProgresso();
+            atualizarGamificacao();
+            alert('✅ Ocorrência encerrada com sucesso!');
+        }
+    }
+
+    function confirmarAnalise() {
+        const texto = document.getElementById('acao-analise-texto').value.trim();
+        if (!texto) { alert('Preencha a análise.'); return; }
+        const occ = APP.ocorrenciaEmEdicao;
+        occ.analise = texto;
+        occ.status = 'Em análise';
+        addLog('Ocorrência em análise', `Protocolo: ${occ.protocolo}`);
+        adicionarXP(30);
+        salvarEstado();
+        document.getElementById('acao-ocorrencia-area').innerHTML = '';
+        verDetalhesOcorrencia(occ.id);
+        renderOcorrencias();
+        renderProtocolos();
+        atualizarProgresso();
+        alert('✅ Análise registrada. Status: Em análise.');
+    }
+
+    function confirmarSolucao() {
+        const texto = document.getElementById('acao-solucao-texto').value.trim();
+        if (!texto) { alert('Preencha a solução.'); return; }
+        const occ = APP.ocorrenciaEmEdicao;
+        occ.solucao = texto;
+        occ.status = 'Resolvida';
+        APP.stats.solucoes++;
+        addLog('Ocorrência resolvida', `Protocolo: ${occ.protocolo}`);
+        adicionarXP(40);
+        salvarEstado();
+        document.getElementById('acao-ocorrencia-area').innerHTML = '';
+        verDetalhesOcorrencia(occ.id);
+        renderOcorrencias();
+        renderProtocolos();
+        atualizarProgresso();
+        alert('✅ Solução registrada. Status: Resolvida.');
+    }
+
+    function confirmarRetorno() {
+        const canal = document.getElementById('acao-retorno-canal').value;
+        const mensagem = document.getElementById('acao-retorno-mensagem').value.trim();
+        const resultado = document.getElementById('acao-retorno-resultado').value;
+        if (!mensagem) { alert('Preencha a mensagem.'); return; }
+        const occ = APP.ocorrenciaEmEdicao;
+        occ.retorno = `Canal: ${canal} | Mensagem: ${mensagem} | Resultado: ${resultado}`;
+        addLog('Retorno ao cliente', `Protocolo: ${occ.protocolo}`);
+        adicionarXP(20);
+        salvarEstado();
+        document.getElementById('acao-ocorrencia-area').innerHTML = '';
+        document.getElementById('feedback-ocorrencia-id').value = occ.id;
+        document.getElementById('modal-feedback').classList.add('open');
+        verDetalhesOcorrencia(occ.id);
+        atualizarProgresso();
+    }
+
+    function salvarFeedback(e) {
+        e.preventDefault();
+        const occId = parseInt(document.getElementById('feedback-ocorrencia-id').value);
+        const nota = parseInt(document.getElementById('feedback-nota').value);
+        const comentario = document.getElementById('feedback-comentario').value.trim();
+        const solucionado = document.getElementById('feedback-solucionado').value;
+
+        if (!nota || !solucionado) { alert('Preencha nota e situação.'); return; }
+
+        const occ = APP.ocorrencias.find(o => o.id === occId);
+        if (occ) {
+            occ.feedback = { nota, comentario, solucionado };
+            if (nota === 5) APP.stats.feedback_5++;
+            addLog('Feedback registrado', `Protocolo: ${occ.protocolo}`);
+            adicionarXP(20);
+            if (nota >= 4) adicionarEstrelas(1);
+            salvarEstado();
+            fecharModal('modal-feedback');
+            fecharModal('modal-detalhes-ocorrencia');
+            renderOcorrencias();
+            renderProtocolos();
+            atualizarProgresso();
+            alert('✅ Feedback registrado!');
+        }
+    }
+
+    /* ================================================================
+       ACOMPANHAMENTO
+    ================================================================ */
+
+    function renderAcompanhamento() {
+        const tbody = document.getElementById('acompanhamento-tbody');
+        if (APP.ocorrencias.length === 0) {
+            tbody.innerHTML =
+                `<tr><td colspan="9" class="text-center text-muted">Nenhuma ocorrência em acompanhamento.</td></tr>`;
+            return;
+        }
+        tbody.innerHTML = APP.ocorrencias.map(o => {
+            const agora = new Date();
+            const prazo = new Date(o.prazo);
+            let indicador = '🟢';
+            if (prazo < agora) indicador = '🔴';
+            else if ((prazo - agora) < 3600000 * 2) indicador = '🟡';
+            return `<tr>
+              <td><strong>${o.protocolo}</strong></td>
+              <td>${o.clienteNome || '—'}</td>
+              <td><span class="tag tag-primary">${o.tipo}</span></td>
+              <td><span class="badge ${o.prioridade==='Alta'?'badge-red':o.prioridade==='Urgente'?'badge-red':o.prioridade==='Normal'?'badge-yellow':'badge-gray'}">${o.prioridade}</span></td>
+              <td>${o.setor || '—'}</td>
+              <td><span class="badge ${o.status==='Aberta'?'badge-gray':o.status==='Encaminhada'?'badge-yellow':o.status==='Em análise'?'badge-blue':o.status==='Resolvida'?'badge-green':o.status==='Encerrada'?'badge-green':'badge-gray'}">${o.status}</span></td>
+              <td>${o.data || '—'}</td>
+              <td>${o.prazo || '—'}</td>
+              <td><span style="font-size:1.5rem;">${indicador}</span></td>
+            </tr>`;
+        }).join('');
+    }
+
+    /* ================================================================
+       MODO DESAFIO
+    ================================================================ */
+
+    function sortearDesafio() {
+        const dificuldade = document.getElementById('desafio-dificuldade');
+        let pool = DESAFIOS;
+        // Filtro por dificuldade (pode ser expandido)
+        const idx = Math.floor(Math.random() * pool.length);
+        const desafio = pool[idx];
+        APP.desafioAtual = desafio;
+        APP.desafioDecisao = null;
+        APP.desafioFeedback = null;
+        document.getElementById('desafio-container').innerHTML = `
+            <div class="card">
+              <h3>${desafio.titulo}</h3>
+              <p><strong>Contexto:</strong> ${desafio.contexto}</p>
+              <p><strong>Informações disponíveis:</strong> ${desafio.info}</p>
+              <p><span class="badge ${desafio.dificuldade==='básico'?'badge-green':desafio.dificuldade==='intermediário'?'badge-yellow':'badge-red'}">${desafio.dificuldade.toUpperCase()}</span></p>
+              <div class="alert alert-warning">⚠️ Você deve analisar a situação e tomar decisões. O sistema não vai decidir por você.</div>
+            </div>
+          `;
+        document.getElementById('desafio-decisao').style.display = 'block';
+        document.getElementById('form-decisao').reset();
+        document.getElementById('desafio-feedback').innerHTML = '';
+        dificuldade.textContent = `Dificuldade: ${desafio.dificuldade}`;
+        addLog('Desafio sorteado', desafio.titulo);
+    }
+
+    function registrarDecisaoDesafio(e) {
+        e.preventDefault();
+        const tipo = document.getElementById('desafio-tipo').value;
+        const categoria = document.getElementById('desafio-categoria').value;
+        const prioridade = document.getElementById('desafio-prioridade').value;
+        const setor = document.getElementById('desafio-setor').value;
+        const justificativa = document.getElementById('desafio-justificativa').value.trim();
+
+        if (!tipo || !categoria || !prioridade || !setor || !justificativa) {
+            alert('Preencha todos os campos.');
+            return;
+        }
+
+        const desafio = APP.desafioAtual;
+        if (!desafio) return;
+
+        const decisao = { tipo, categoria, prioridade, setor, justificativa };
+        APP.desafioDecisao = decisao;
+
+        const config = desafio.config;
+        let acertos = 0;
+        let feedbacks = [];
+        if (tipo === config.tipo) { acertos++;
+            feedbacks.push('✅ Tipo correto.'); } else feedbacks.push(`⚠️ Tipo: esperado "${config.tipo}", você escolheu "${tipo}".`);
+        if (categoria === config.categoria) { acertos++;
+            feedbacks.push('✅ Categoria correta.'); } else feedbacks.push(
+            `⚠️ Categoria: esperada "${config.categoria}", você escolheu "${categoria}".`);
+        if (prioridade === config.prioridade) { acertos++;
+            feedbacks.push('✅ Prioridade correta.'); } else feedbacks.push(
+            `⚠️ Prioridade: esperada "${config.prioridade}", você escolheu "${prioridade}".`);
+        if (setor === config.setor) { acertos++;
+            feedbacks.push('✅ Setor correto.'); } else feedbacks.push(
+            `⚠️ Setor: esperado "${config.setor}", você escolheu "${setor}".`);
+
+        let html = `<div class="alert ${acertos>=3?'alert-success':'alert-warning'}">
+            <strong>${acertos>=3?'✅ Boa decisão!':'⚠️ Reveja sua decisão.'}</strong>
+            <br>${feedbacks.join('<br>')}
+            <br><br>${acertos>=3?'Sua justificativa demonstra que você identificou corretamente o problema.' : 'Analise novamente qual setor possui competência para verificar essa situação.'}
+          </div>`;
+
+        let estrelas = acertos;
+        if (acertos >= 3) {
+            html += `<div class="alert alert-success">✅ Decisão final registrada com sucesso! ⭐${estrelas}</div>`;
+            // Registrar ocorrência automaticamente
+            const clienteId = APP.clientes.length > 0 ? APP.clientes[0].id : null;
+            if (clienteId) {
+                APP.contadorProtocolo++;
+                const protocolo =
+                    `SAC-${new Date().getFullYear()}-${String(APP.contadorProtocolo).padStart(6,'0')}`;
+                const novaOcc = {
+                    id: Date.now(),
+                    protocolo,
+                    clienteId,
+                    clienteNome: APP.clientes[0].nome,
+                    tipo,
+                    categoria,
+                    prioridade,
+                    produto: '—',
+                    descricao: desafio.contexto,
+                    setor,
+                    justificativa,
+                    providencia: '—',
+                    status: 'Aberta',
+                    data: new Date().toLocaleString('pt-BR'),
+                    analise: '',
+                    solucao: '',
+                    retorno: '',
+                    feedback: null,
+                    encaminhamento: '',
+                    prazo: calcularPrazo(tipo),
+                    desafio: desafio.titulo,
+                    estrelas: estrelas
+                };
+                APP.ocorrencias.push(novaOcc);
+                APP.protocolos.push({ protocolo, cliente: APP.clientes[0].nome, data: new Date().toLocaleString(
+                        'pt-BR'), status: 'Aberta' });
+                APP.stats.ocorrencias++;
+                APP.stats.protocolos++;
+                if (tipo === 'Reclamação') APP.stats.reclamacoes++;
+                if (acertos === 4) APP.stats.solucoes_corretas++;
+                if (prioridade === config.prioridade) APP.stats.prioridades_corretas++;
+                addLog('Ocorrência gerada pelo desafio', protocolo);
+                adicionarXP(30 + estrelas * 10);
+                adicionarEstrelas(estrelas);
+                salvarEstado();
+                renderOcorrencias();
+                renderProtocolos();
+                atualizarProgresso();
+                html +=
+                    `<div class="alert alert-success mt-1">✅ Ocorrência registrada com protocolo <strong>${protocolo}</strong> ⭐${estrelas}</div>`;
+            }
+            APP.desafioFeedback = { acertos, feedbacks };
+            addLog('Desafio concluído', desafio.titulo);
+        } else {
+            html +=
+                `<button class="btn btn-warning mt-1" onclick="permitirCorrecaoDesafio()">🔄 Corrigir Decisão</button>`;
+        }
+
+        document.getElementById('desafio-feedback').innerHTML = html;
+        document.getElementById('form-decisao').reset();
+        salvarEstado();
+        atualizarGamificacao();
+    }
+
+    function permitirCorrecaoDesafio() {
+        document.getElementById('desafio-feedback').innerHTML = '';
+        document.getElementById('form-decisao').reset();
+        document.getElementById('desafio-feedback').innerHTML =
+            `<div class="alert alert-info">🔄 Corrija sua decisão e envie novamente.</div>`;
+        document.querySelector('#form-decisao button[type="submit"]').style.display = 'inline-flex';
+    }
+
+    function reiniciarDesafio() {
+        APP.desafioAtual = null;
+        APP.desafioDecisao = null;
+        APP.desafioFeedback = null;
+        document.getElementById('desafio-container').innerHTML =
+            '<div class="no-data">Clique em "Sortear Desafio" para começar.</div>';
+        document.getElementById('desafio-decisao').style.display = 'none';
+        document.getElementById('desafio-feedback').innerHTML = '';
+        document.getElementById('desafio-dificuldade').textContent = 'Dificuldade: —';
+    }
+
+    /* ================================================================
+       AVALIAÇÃO
+    ================================================================ */
+
+    function calcularPontuacao() {
+        let pontos = 0;
+        if (APP.atendimentos.length > 0) pontos += 10;
+        if (APP.ocorrencias.length > 0) pontos += 10;
+        const occs = APP.ocorrencias;
+        if (occs.some(o => o.tipo)) pontos += 10;
+        if (occs.some(o => o.categoria)) pontos += 10;
+        if (occs.some(o => o.prioridade)) pontos += 10;
+        if (occs.some(o => o.setor && o.justificativa)) pontos += 10;
+        if (occs.some(o => o.analise)) pontos += 10;
+        if (occs.some(o => o.solucao)) pontos += 10;
+        if (occs.some(o => o.retorno)) pontos += 10;
+        if (occs.some(o => o.feedback)) pontos += 10;
+        if (occs.some(o => o.status === 'Encerrada')) pontos += 10;
+        return Math.min(100, pontos);
+    }
+
+    function renderAvaliacao() {
+        const total = calcularPontuacao();
+        APP.avaliacao.total = total;
+        document.getElementById('avaliacao-total').textContent = total;
+        const status = total >= 80 ? '✅ Aprovado' : total >= 50 ? '🔄 Em desenvolvimento' : '🔴 Precisa revisar';
+        document.getElementById('avaliacao-status').textContent = status;
+
+        const detalhes = {
+            'Atendimento': APP.atendimentos.length > 0 ? 10 : 0,
+            'Identificação da necessidade': APP.ocorrencias.some(o => o.descricao) ? 10 : 0,
+            'Registro': APP.ocorrencias.length > 0 ? 10 : 0,
+            'Classificação': APP.ocorrencias.some(o => o.tipo && o.categoria) ? 10 : 0,
+            'Prioridade': APP.ocorrencias.some(o => o.prioridade) ? 10 : 0,
+            'Encaminhamento': APP.ocorrencias.some(o => o.setor && o.justificativa) ? 10 : 0,
+            'Comunicação': APP.ocorrencias.some(o => o.retorno) ? 10 : 0,
+            'Acompanhamento': APP.ocorrencias.some(o => o.status === 'Em análise' || o.status === 'Resolvida') ? 10 :
+            0,
+            'Retorno': APP.ocorrencias.some(o => o.retorno) ? 10 : 0,
+            'Encerramento': APP.ocorrencias.some(o => o.status === 'Encerrada') ? 10 : 0
+        };
+        APP.avaliacao.detalhes = detalhes;
+        salvarEstado();
+
+        let html = `<div class="grid-2">`;
+        for (const [k, v] of Object.entries(detalhes)) {
+            html +=
+                `<div><strong>${k}:</strong> ${v}/10 ${v>=10?'✅':v>=5?'🔄':'❌'}</div>`;
+        }
+        html += `</div>`;
+        document.getElementById('avaliacao-detalhes').innerHTML = html;
+
+        // Competências
+        atualizarCompetencias();
+    }
+
+    function atualizarCompetencias() {
+        const comps = APP.competencias;
+        // Calcular competências com base nas ações
+        comps.atendimento = APP.atendimentos.length > 0 ? Math.min(10, APP.atendimentos.length * 2) : 0;
+        comps.escuta_ativa = APP.atendimentos.some(a => a.perguntas) ? 8 : 0;
+        comps.registro = APP.ocorrencias.length > 0 ? Math.min(10, APP.ocorrencias.length) : 0;
+        comps.classificacao = APP.ocorrencias.some(o => o.tipo && o.categoria) ? 10 : 0;
+        comps.priorizacao = APP.ocorrencias.some(o => o.prioridade) ? 10 : 0;
+        comps.encaminhamento = APP.ocorrencias.some(o => o.setor && o.justificativa) ? 10 : 0;
+        comps.analise = APP.ocorrencias.some(o => o.analise) ? 10 : 0;
+        comps.solucao = APP.ocorrencias.some(o => o.solucao) ? 10 : 0;
+        comps.comunicacao = APP.ocorrencias.some(o => o.retorno) ? 10 : 0;
+        comps.encerramento = APP.ocorrencias.some(o => o.status === 'Encerrada') ? 10 : 0;
+
+        // Atualizar dashboard competências
+        const dashboardContainer = document.getElementById('competencias-dashboard');
+        let html = '';
+        for (const [k, v] of Object.entries(comps)) {
+            const nome = k.replace('_', ' ').toUpperCase();
+            const estrelas = v >= 8 ? '⭐⭐⭐' : v >= 5 ? '⭐⭐' : '⭐';
+            html += `<div><strong>${nome}:</strong> ${v}/10 ${estrelas}</div>`;
+        }
+        dashboardContainer.innerHTML = html;
+
+        // Atualizar avaliação competências
+        const avalContainer = document.getElementById('competencias-avaliacao');
+        let html2 = '';
+        for (const [k, v] of Object.entries(comps)) {
+            const nome = k.replace('_', ' ').toUpperCase();
+            html2 += `<div><strong>${nome}:</strong> ${v}/10 <div class="progress-bar-wrap" style="width:80%;"><div class="progress-bar-fill" style="width:${v*10}%;background:${v>=8?'#1e7e34':v>=5?'#b47d1a':'#b3363a'};"></div></div></div>`;
+        }
+        avalContainer.innerHTML = html2;
+        salvarEstado();
+    }
+
+    function atualizarDashboardCompetencias() {
+        atualizarCompetencias();
+    }
+
+    /* ================================================================
+       RELATÓRIO PDF
+    ================================================================ */
+
+    function gerarPDF() {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF('p', 'pt', 'a4');
+        const pageWidth = doc.internal.pageSize.getWidth();
+        const margin = 40;
+        let y = margin;
+
+        function addText(text, size = 12, style = 'normal', color = '#000') {
+            doc.setFontSize(size);
+            doc.setTextColor(color);
+            doc.text(text, margin, y);
+            y += size * 0.6;
+            if (y > doc.internal.pageSize.getHeight() - margin) {
+                doc.addPage();
+                y = margin;
+            }
+        }
+
+        function addLine() {
+            doc.setDrawColor(200);
+            doc.line(margin, y, pageWidth - margin, y);
+            y += 10;
+        }
+
+        // CAPA
+        doc.setFontSize(24);
+        doc.setTextColor('#0b1a2e');
+        doc.text('SAC EDUCACIONAL', margin, y + 20);
+        y += 40;
+        doc.setFontSize(16);
+        doc.text('Simulador de Atendimento ao Cliente em Supermercados', margin, y);
+        y += 40;
+        doc.setFontSize(12);
+        doc.setTextColor('#333');
+        doc.text(`Aluno: ${APP.aluno.nome || '—'}`, margin, y);
+        y += 20;
+        doc.text(`Turma: ${APP.aluno.turma || '—'}`, margin, y);
+        y += 20;
+        doc.text(`Professor: ${APP.aluno.professor || '—'}`, margin, y);
+        y += 20;
+        doc.text(`Unidade Curricular: 7 — Orientar clientes em relação às mercadorias, produtos e serviços`, margin, y);
+        y += 20;
+        doc.text(`Data: ${APP.aluno.data || new Date().toLocaleDateString('pt-BR')}`, margin, y);
+        y += 40;
+        addLine();
+
+        // Gamificação
+        doc.setFontSize(16);
+        doc.setTextColor('#0b1a2e');
+        doc.text('GAMIFICAÇÃO', margin, y);
+        y += 25;
+        doc.setFontSize(12);
+        doc.setTextColor('#333');
+        doc.text(`XP: ${APP.xp} | Nível: ${APP.nivel} | Estrelas: ${APP.estrelas}`, margin, y);
+        y += 20;
+        doc.text(`Conquistas: ${APP.conquistas.length} | Missões: ${APP.missoes.filter(m=>m.progresso>=m.alvo).length}`, margin, y);
+        y += 30;
+        addLine();
+
+        // RESUMO
+        doc.setFontSize(16);
+        doc.setTextColor('#0b1a2e');
+        doc.text('RESUMO', margin, y);
+        y += 25;
+        doc.setFontSize(12);
+        doc.setTextColor('#333');
+        const totalPontos = calcularPontuacao();
+        doc.text(`Percentual de conclusão: ${document.getElementById('progress-fill').style.width || '0%'}`, margin, y);
+        y += 20;
+        doc.text(`Pontuação: ${totalPontos}/100`, margin, y);
+        y += 20;
+        doc.text(`Clientes: ${APP.clientes.length}`, margin, y);
+        y += 20;
+        doc.text(`Ocorrências: ${APP.ocorrencias.length}`, margin, y);
+        y += 20;
+        doc.text(`Protocolos: ${APP.protocolos.length}`, margin, y);
+        y += 20;
+        doc.text(`Resoluções: ${APP.ocorrencias.filter(o=>o.status==='Resolvida').length}`, margin, y);
+        y += 20;
+        doc.text(`Encerramentos: ${APP.ocorrencias.filter(o=>o.status==='Encerrada').length}`, margin, y);
+        y += 20;
+        doc.text(`Interações: ${APP.interacoes.length}`, margin, y);
+        y += 30;
+        addLine();
+
+        // Competências
+        doc.setFontSize(16);
+        doc.setTextColor('#0b1a2e');
+        doc.text('COMPETÊNCIAS', margin, y);
+        y += 25;
+        doc.setFontSize(11);
+        doc.setTextColor('#333');
+        const comps = APP.competencias;
+        for (const [k, v] of Object.entries(comps)) {
+            doc.text(`${k.replace('_', ' ').toUpperCase()}: ${v}/10`, margin, y);
+            y += 18;
+        }
+        y += 10;
+        addLine();
+
+        // DESAFIOS EXECUTADOS
+        doc.setFontSize(16);
+        doc.setTextColor('#0b1a2e');
+        doc.text('DESAFIOS EXECUTADOS', margin, y);
+        y += 25;
+        doc.setFontSize(10);
+        doc.setTextColor('#333');
+        const desafiosExecutados = APP.ocorrencias.filter(o => o.desafio);
+        if (desafiosExecutados.length === 0) {
+            doc.text('Nenhum desafio executado.', margin, y);
+            y += 20;
+        } else {
+            desafiosExecutados.forEach((o, i) => {
+                doc.text(`${i+1}. ${o.desafio} — Protocolo: ${o.protocolo} ⭐${o.estrelas||0}`, margin, y);
+                y += 18;
+                doc.text(`   Decisão: ${o.tipo} | ${o.categoria} | ${o.prioridade} | Setor: ${o.setor}`, margin,
+                    y);
+                y += 18;
+                doc.text(`   Justificativa: ${o.justificativa.substring(0,80)}...`, margin, y);
+                y += 18;
+                if (o.feedback) {
+                    doc.text(`   Feedback: Nota ${o.feedback.nota} - ${o.feedback.solucionado}`, margin, y);
+                    y += 18;
+                }
+                if (y > doc.internal.pageSize.getHeight() - margin) {
+                    doc.addPage();
+                    y = margin;
+                }
+            });
+        }
+        y += 20;
+        addLine();
+
+        // OCORRÊNCIAS
+        doc.setFontSize(16);
+        doc.setTextColor('#0b1a2e');
+        doc.text('OCORRÊNCIAS', margin, y);
+        y += 25;
+        doc.setFontSize(9);
+        doc.setTextColor('#333');
+        if (APP.ocorrencias.length === 0) {
+            doc.text('Nenhuma ocorrência registrada.', margin, y);
+            y += 20;
+        } else {
+            APP.ocorrencias.forEach(o => {
+                doc.text(`Protocolo: ${o.protocolo} | Cliente: ${o.clienteNome} | Status: ${o.status} ⭐${o.estrelas||0}`, margin,
+                    y);
+                y += 16;
+                doc.text(`Tipo: ${o.tipo} | Categoria: ${o.categoria} | Prioridade: ${o.prioridade}`, margin,
+                    y);
+                y += 16;
+                doc.text(`Setor: ${o.setor} | Justificativa: ${o.justificativa.substring(0,50)}...`, margin,
+                    y);
+                y += 16;
+                doc.text(`Data: ${o.data} | Prazo: ${o.prazo || '—'}`, margin, y);
+                y += 16;
+                if (o.analise) { doc.text(`Análise: ${o.analise.substring(0,50)}...`, margin, y);
+                    y += 16; }
+                if (o.solucao) { doc.text(`Solução: ${o.solucao.substring(0,50)}...`, margin, y);
+                    y += 16; }
+                if (o.retorno) { doc.text(`Retorno: ${o.retorno.substring(0,50)}...`, margin, y);
+                    y += 16; }
+                if (o.feedback) {
+                    doc.text(
+                        `Feedback: Nota ${o.feedback.nota} | Solucionado: ${o.feedback.solucionado} | ${o.feedback.comentario||''}`,
+                        margin, y);
+                    y += 16;
+                }
+                y += 8;
+                if (y > doc.internal.pageSize.getHeight() - margin) {
+                    doc.addPage();
+                    y = margin;
+                }
+            });
+        }
+        y += 20;
+        addLine();
+
+        // HISTÓRICO DE EXECUÇÃO (LOG)
+        doc.setFontSize(16);
+        doc.setTextColor('#0b1a2e');
+        doc.text('HISTÓRICO DE EXECUÇÃO', margin, y);
+        y += 25;
+        doc.setFontSize(9);
+        doc.setTextColor('#333');
+        if (APP.logs.length === 0) {
+            doc.text('Nenhum registro de execução.', margin, y);
+            y += 20;
+        } else {
+            APP.logs.slice(-30).forEach(log => {
+                doc.text(`${log.horario} — ${log.acao} ${log.descricao ? '— '+log.descricao : ''}`, margin,
+                    y);
+                y += 14;
+                if (y > doc.internal.pageSize.getHeight() - margin) {
+                    doc.addPage();
+                    y = margin;
+                }
+            });
+        }
+        y += 20;
+        addLine();
+
+        // CHECKLIST FINAL
+        doc.setFontSize(16);
+        doc.setTextColor('#0b1a2e');
+        doc.text('CHECKLIST FINAL', margin, y);
+        y += 25;
+        doc.setFontSize(11);
+        doc.setTextColor('#333');
+        const check = (cond) => cond ? '✓' : '✗';
+        const items = [
+            ['Identificou a necessidade', APP.ocorrencias.some(o => o.descricao)],
+            ['Realizou atendimento', APP.atendimentos.length > 0],
+            ['Consultou histórico', APP.logs.some(l => l.acao.includes('histórico'))],
+            ['Registrou ocorrência', APP.ocorrencias.length > 0],
+            ['Classificou', APP.ocorrencias.some(o => o.tipo && o.categoria)],
+            ['Definiu prioridade', APP.ocorrencias.some(o => o.prioridade)],
+            ['Gerou protocolo', APP.protocolos.length > 0],
+            ['Encaminhou', APP.ocorrencias.some(o => o.setor)],
+            ['Analisou', APP.ocorrencias.some(o => o.analise)],
+            ['Registrou solução', APP.ocorrencias.some(o => o.solucao)],
+            ['Acompanhou', APP.ocorrencias.some(o => o.status === 'Em análise' || o.status === 'Resolvida')],
+            ['Retornou ao cliente', APP.ocorrencias.some(o => o.retorno)],
+            ['Registrou feedback', APP.ocorrencias.some(o => o.feedback)],
+            ['Encerrou ocorrência', APP.ocorrencias.some(o => o.status === 'Encerrada')]
+        ];
+        items.forEach(([label, ok]) => {
+            doc.text(`${check(ok)} ${label}`, margin, y);
+            y += 20;
+        });
+        y += 20;
+        addLine();
+
+        // CONCLUSÃO PEDAGÓGICA
+        doc.setFontSize(14);
+        doc.setTextColor('#0b1a2e');
+        doc.text('CONCLUSÃO PEDAGÓGICA', margin, y);
+        y += 25;
+        doc.setFontSize(11);
+        doc.setTextColor('#333');
+        const textoConclusao =
+            `O aluno realizou a simulação do processo de atendimento ao cliente utilizando uma solução SAC/CRM, percorrendo as etapas de identificação da necessidade, registro, classificação, encaminhamento, acompanhamento, retorno, feedback e encerramento. A atividade avaliou a capacidade de utilização da tecnologia como ferramenta de apoio ao atendimento, preservando a importância dos procedimentos e da atuação profissional do atendente.`;
+        const lines = doc.splitTextToSize(textoConclusao, pageWidth - 2 * margin);
+        doc.text(lines, margin, y);
+        y += lines.length * 18 + 20;
+
+        doc.setFontSize(12);
+        doc.setTextColor('#0b1a2e');
+        doc.text(`Pontuação final: ${totalPontos}/100`, margin, y);
+        y += 25;
+        doc.text(`XP total: ${APP.xp} | Nível: ${APP.nivel}`, margin, y);
+        y += 25;
+
+        doc.save('Relatorio_SAC_Educacional.pdf');
+        addLog('Relatório PDF gerado');
+    }
+
+    /* ================================================================
+       EXPORTAÇÃO / IMPORTAÇÃO JSON
+    ================================================================ */
+
+    function exportarJSON() {
+        const data = JSON.stringify(APP, null, 2);
+        const blob = new Blob([data], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `SAC_Atividade_${APP.aluno.nome || 'aluno'}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        addLog('Dados exportados JSON');
+    }
+
+    function importarJSON(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            try {
+                const data = JSON.parse(e.target.result);
+                APP.clientes = data.clientes || APP.clientes;
+                APP.atendimentos = data.atendimentos || APP.atendimentos;
+                APP.ocorrencias = data.ocorrencias || APP.ocorrencias;
+                APP.protocolos = data.protocolos || APP.protocolos;
+                APP.interacoes = data.interacoes || APP.interacoes;
+                APP.logs = data.logs || APP.logs;
+                APP.aluno = data.aluno || APP.aluno;
+                APP.contadorProtocolo = data.contadorProtocolo || APP.contadorProtocolo;
+                APP.avaliacao = data.avaliacao || { total: 0, detalhes: {} };
+                APP.xp = data.xp || 0;
+                APP.nivel = data.nivel || 1;
+                APP.conquistas = data.conquistas || [];
+                APP.missoes = data.missoes || JSON.parse(JSON.stringify(MISSOES));
+                APP.estrelas = data.estrelas || 0;
+                APP.casosResolvidos = data.casosResolvidos || 0;
+                APP.taxaAcerto = data.taxaAcerto || 0;
+                APP.tempoMedio = data.tempoMedio || 0;
+                APP.competencias = data.competencias || {
+                    atendimento: 0,
+                    escuta_ativa: 0,
+                    registro: 0,
+                    classificacao: 0,
+                    priorizacao: 0,
+                    encaminhamento: 0,
+                    analise: 0,
+                    solucao: 0,
+                    comunicacao: 0,
+                    encerramento: 0
+                };
+                APP.stats = data.stats || {
+                    atendimentos: 0,
+                    ocorrencias: 0,
+                    solucoes: 0,
+                    encerramentos: 0,
+                    reclamacoes: 0,
+                    protocolos: 0,
+                    feedback_5: 0,
+                    solucoes_corretas: 0,
+                    prioridades_corretas: 0
+                };
+                salvarEstado();
+                renderizarTudo();
+                addLog('Dados importados JSON');
+                alert('✅ Dados importados com sucesso!');
+            } catch (err) {
+                alert('Erro ao importar: arquivo inválido.');
+            }
+        };
+        reader.readAsText(file);
+        event.target.value = '';
+    }
+
+    /* ================================================================
+       MODO PROFESSOR
+    ================================================================ */
+
+    function loginProfessor(e) {
+        e.preventDefault();
+        const senha = document.getElementById('senha-professor').value;
+        if (senha === SENHA_PROFESSOR) {
+            APP.professorLogado = true;
+            document.getElementById('professor-conteudo').style.display = 'block';
+            document.getElementById('form-professor').style.display = 'none';
+            addLog('Modo Professor acessado');
+            alert('✅ Modo Professor ativado.');
+        } else {
+            alert('❌ Senha incorreta.');
+        }
+    }
+
+    function visualizarLogs() {
+        const output = document.getElementById('professor-output');
+        let html =
+            '<h4>📜 Logs de Execução</h4><div class="table-wrap"><table><thead><tr><th>Horário</th><th>Ação</th><th>Descrição</th></tr></thead><tbody>';
+        if (APP.logs.length === 0) {
+            html += '<tr><td colspan="3" class="text-center">Nenhum log.</td></tr>';
+        } else {
+            APP.logs.forEach(l => {
+                html += `<tr><td>${l.horario}</td><td>${l.acao}</td><td>${l.descricao || ''}</td></tr>`;
+            });
+        }
+        html += '</tbody></table></div>';
+        output.innerHTML = html;
+    }
+
+    function visualizarAlunos() {
+        const output = document.getElementById('professor-output');
+        output.innerHTML = `
+            <h4>👥 Dados do Aluno</h4>
+            <div class="grid-2">
+              <div><strong>Nome:</strong> ${APP.aluno.nome || '—'}</div>
+              <div><strong>Turma:</strong> ${APP.aluno.turma || '—'}</div>
+              <div><strong>Professor:</strong> ${APP.aluno.professor || '—'}</div>
+              <div><strong>Supermercado:</strong> ${APP.aluno.supermercado || '—'}</div>
+              <div><strong>Data:</strong> ${APP.aluno.data || '—'}</div>
+              <div><strong>Pontuação:</strong> ${calcularPontuacao()}/100</div>
+              <div><strong>XP:</strong> ${APP.xp}</div>
+              <div><strong>Nível:</strong> ${APP.nivel}</div>
+              <div><strong>Estrelas:</strong> ${APP.estrelas}</div>
+              <div><strong>Conquistas:</strong> ${APP.conquistas.length}</div>
+            </div>
+            <h4 class="mt-2">📋 Ocorrências</h4>
+            <div class="table-wrap"><table><thead><tr><th>Protocolo</th><th>Status</th><th>Estrelas</th><th>Feedback</th></tr></thead><tbody>
+              ${APP.ocorrencias.map(o => `<tr><td>${o.protocolo}</td><td>${o.status}</td><td>⭐${o.estrelas||0}</td><td>${o.feedback ? '✅' : '❌'}</td></tr>`).join('')}
+            </tbody></table></div>
+          `;
+    }
+
+    function limparDados() {
+        if (!confirm('⚠️ Tem certeza que deseja limpar todos os dados? Esta ação não pode ser desfeita.')) return;
+        if (!confirm('Confirmar limpeza total?')) return;
+        localStorage.removeItem('sac_educacional');
+        location.reload();
+    }
+
+    function gerarRelatorioProfessor() {
+        gerarPDF();
+    }
+
+    /* ================================================================
+       UTILITÁRIOS
+    ================================================================ */
+
+    function fecharModal(id) {
+        document.getElementById(id).classList.remove('open');
+    }
+
+    function popularSelectClientes(selectId) {
+        const sel = document.getElementById(selectId);
+        sel.innerHTML = '<option value="">Selecione</option>';
+        APP.clientes.forEach(c => {
+            sel.innerHTML += `<option value="${c.id}">${c.nome}</option>`;
+        });
+    }
+
+    function renderizarTudo() {
+        renderClientes();
+        renderAtendimentos();
+        renderOcorrencias();
+        renderProtocolos();
+        renderAcompanhamento();
+        renderAvaliacao();
+        atualizarDashboardTimeline();
+        atualizarProgresso();
+        atualizarGamificacao();
+        popularSelectClientes('atendimento-cliente');
+        popularSelectClientes('ocorrencia-cliente');
+    }
+
+    /* ================================================================
+       INICIAR
+    ================================================================ */
+
+    document.addEventListener('DOMContentLoaded', init);
+    setInterval(() => { salvarEstado(); }, 30000);
+
+    document.querySelectorAll('.modal-overlay').forEach(el => {
+        el.addEventListener('click', function(e) {
+            if (e.target === this) {
+                this.classList.remove('open');
+            }
+        });
+    });
+    </script>
+</body>
+</html>
